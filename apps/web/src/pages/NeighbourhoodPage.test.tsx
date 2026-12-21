@@ -27,7 +27,7 @@ describe("neighbourhood page", () => {
     visit("/en/neighbourhood/BU0363AA01");
     expect(await screen.findByRole("heading", { level: 1, name: "Planciusbuurt-Noord" })).toBeTruthy();
     await waitFor(() => expect(document.title).toBe("Planciusbuurt-Noord: bike and moped theft | Waar Is Mijn Fiets?"));
-    expect(screen.getByText(/District WK0363AA/).textContent).toBe("District WK0363AA · 325 residents");
+    expect(screen.getByText(/District Haarlemmerbuurt/).textContent).toBe("District Haarlemmerbuurt · 325 residents");
     const last = fact("Last 12 months");
     expect(within(last).getByText("40 thefts")).toBeTruthy();
     expect(within(last).getByText("1 December 2025 to 30 November 2026")).toBeTruthy();

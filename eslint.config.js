@@ -30,7 +30,9 @@ export default tseslint.config(
     },
   },
   {
-    files: ["apps/web/src/chart/TrendChart.tsx"],
-    rules: { "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["region"], tags: [] }] },
+    files: ["apps/web/src/chart/TrendChart.tsx", "apps/web/src/pages/RankingPage.tsx"],
+    rules: {
+      "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["region"], tags: [] }],
+    },
   },
 );

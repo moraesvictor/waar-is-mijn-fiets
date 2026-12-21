@@ -47,10 +47,10 @@ describe("GET /api/neighbourhoods", () => {
     expect(body.previous).toEqual({ from: "2024MM12", to: "2025MM11" });
     expect(body.neighbourhoods.map((n) => n.code)).toEqual(["BU0363AA01", "BU0363AD01", "BU0363AH05"]);
     const [planciusbuurt, stationsplein, leidsebuurt] = body.neighbourhoods;
-    expect(planciusbuurt).toMatchObject({ name: "Planciusbuurt-Noord", district: "WK0363AA", residents: 325, last: 40, previous: 60, change: { trend: "down" } });
+    expect(planciusbuurt).toMatchObject({ name: "Planciusbuurt-Noord", district: "WK0363AA", districtName: "Haarlemmerbuurt", residents: 325, last: 40, previous: 60, change: { trend: "down" } });
     expect(planciusbuurt?.change.percent).toBeCloseTo(-33.33, 2);
     expect(planciusbuurt?.rate).toBeCloseTo(123.08, 2);
-    expect(stationsplein).toMatchObject({ residents: null, last: 12, previous: 0, change: { percent: null, trend: "insufficient" }, rate: null });
+    expect(stationsplein).toMatchObject({ districtName: null, residents: null, last: 12, previous: 0, change: { percent: null, trend: "insufficient" }, rate: null });
     expect(leidsebuurt).toMatchObject({ residents: 170, last: 48, previous: 48, change: { percent: 0, trend: "stable" }, rate: null });
   });
 });
@@ -121,6 +121,16 @@ describe("caching", () => {
     const after = (await newer.request("/api/summary")).headers.get("etag");
     expect(after).not.toBe(before);
     expect((await newer.request("/api/summary", { headers: { "if-none-match": before ?? "" } })).status).toBe(200);
+  });
+
+  it("changes the ETag when the data changes under the same table date", async () => {
+    const fixture = await createFixture({ districts: [] });
+    disposers.push(fixture.dispose);
+    const withoutNames = createApp(await openData(fixture.file));
+    const before = (await withoutNames.request("/api/neighbourhoods")).headers.get("etag");
+    const after = (await get("/api/neighbourhoods")).headers.get("etag");
+    expect(after).not.toBe(before);
+    expect((await get("/api/neighbourhoods", { "if-none-match": before ?? "" })).status).toBe(200);
   });
 
   it("compresses large responses", async () => {

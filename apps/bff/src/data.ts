@@ -28,6 +28,11 @@ interface NeighbourhoodRow {
   residents: number | null;
 }
 
+interface DistrictRow {
+  code: string;
+  name: string;
+}
+
 interface MonthRow {
   code: string;
   period: string;
@@ -59,6 +64,8 @@ export async function openData(databaseFile: string, mapFile?: string): Promise<
 
     const rows = await read<NeighbourhoodRow>("SELECT code, name, district_code, residents FROM neighbourhoods ORDER BY code");
     const months = await read<MonthRow>("SELECT code, period, thefts FROM neighbourhood_monthly ORDER BY code, period");
+    const districts = await read<DistrictRow>("SELECT code, name FROM districts").catch(() => []);
+    const districtNames = new Map(districts.map((d) => [d.code, d.name]));
     const cityMonths = await read<MonthlyCount>("SELECT period, thefts FROM city_monthly ORDER BY period");
     const map = await readFile(mapFile ?? mapFileFor(databaseFile, metadata.map_year), "utf8");
 
@@ -82,6 +89,7 @@ export async function openData(databaseFile: string, mapFile?: string): Promise<
           code: row.code,
           name: row.name,
           district: row.district_code,
+          districtName: districtNames.get(row.district_code) ?? null,
           residents: row.residents,
           last: comparison.last.thefts,
           previous: comparison.previous.thefts,
@@ -99,7 +107,7 @@ export async function openData(databaseFile: string, mapFile?: string): Promise<
     };
 
     return {
-      version: createHash("sha1").update(`${metadata.table_modified}|${metadata.map_year}`).digest("base64url").slice(0, 12),
+      version: createHash("sha1").update(JSON.stringify([metadata, neighbourhoods, cityMonths])).update(map).digest("base64url").slice(0, 12),
       summary: {
         city,
         firstPeriod,

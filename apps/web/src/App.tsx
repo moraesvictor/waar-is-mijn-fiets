@@ -1,25 +1,55 @@
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { I18nProvider } from "./i18n/I18nProvider.tsx";
 import { useI18n } from "./i18n/context.ts";
 import { localeFromPath, localizedPath, preferredLocale } from "./i18n/locales.ts";
 import { LanguageSwitch } from "./LanguageSwitch.tsx";
+import { neighbourhoodCodeFromPath } from "./neighbourhoodRoute.ts";
+import { AboutPage } from "./pages/AboutPage.tsx";
 import { MapPage } from "./pages/MapPage.tsx";
 import { NeighbourhoodPage } from "./pages/NeighbourhoodPage.tsx";
-import { neighbourhoodCodeFromPath } from "./neighbourhoodRoute.ts";
-import { navigate, usePathname } from "./router.ts";
+import { RankingPage } from "./pages/RankingPage.tsx";
+import { navigate, routeFromPath, usePathname } from "./router.ts";
+import { SiteFooter, SiteNav } from "./SiteNav.tsx";
+
+function useRouteFocus(page: string) {
+  const main = useRef<HTMLElement>(null);
+  const previous = useRef(page);
+
+  useEffect(() => {
+    if (previous.current === page) return;
+    previous.current = page;
+    const target = main.current?.querySelector<HTMLElement>("h1") ?? main.current;
+    target?.focus({ preventScroll: true });
+  }, [page]);
+
+  return main;
+}
 
 function Page() {
   const { t } = useI18n();
-  const neighbourhoodCode = neighbourhoodCodeFromPath(usePathname());
+  const pathname = usePathname();
+  const neighbourhoodCode = neighbourhoodCodeFromPath(pathname);
+  const route = neighbourhoodCode === null ? routeFromPath(pathname) : null;
+  const main = useRouteFocus(neighbourhoodCode === null ? `route:${route ?? "map"}` : `neighbourhood:${neighbourhoodCode}`);
   return (
     <>
       <header className="site-header">
         <span className="site-name">{t("siteTitle")}</span>
+        <SiteNav route={route} />
         <LanguageSwitch />
       </header>
-      <main>
-        {neighbourhoodCode === null ? <MapPage /> : <NeighbourhoodPage code={neighbourhoodCode} />}
+      <main id="main" tabIndex={-1} ref={main}>
+        {neighbourhoodCode !== null ? (
+          <NeighbourhoodPage code={neighbourhoodCode} />
+        ) : route === "ranking" ? (
+          <RankingPage />
+        ) : route === "about" ? (
+          <AboutPage />
+        ) : (
+          <MapPage />
+        )}
       </main>
+      <SiteFooter />
     </>
   );
 }

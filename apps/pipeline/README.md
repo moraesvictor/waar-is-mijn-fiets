@@ -13,7 +13,7 @@ Every download prefers IPv4 (CI runners often have no IPv6 route) and is tried u
 ## What it does
 
 1. Reads the table info of CBS table 47022NED (modified date and the neighbourhood division in use).
-2. Downloads category `1.2.3 ` (theft of mopeds, scooters and bicycles) for `GM0363`, `WK0363*` and `BU0363*` through the OData feed, following `odata.nextLink`, with retries and backoff. The full series is downloaded for every new table release, because CBS re-maps all periods to the current division.
+2. Downloads category `1.2.3 ` (theft of mopeds, scooters and bicycles) for `GM0363`, `WK0363*` and `BU0363*` through the OData feed, following `odata.nextLink`, with retries and backoff, plus the `WK0363*` district names from the `WijkenEnBuurten` dimension. The full series is downloaded for every new table release, because CBS re-maps all periods to the current division.
 3. Reads the land neighbourhoods of Amsterdam (`GM0363`, `water = 'NEE'`) from the PDOK Wijken en Buurten GeoPackage, reprojects them from EPSG:28992 to WGS84 and simplifies them to about 10% of the points while keeping shared borders.
 4. Writes the outputs and prints a summary with the city total of the last 12 months against the previous 12.
 
@@ -23,7 +23,7 @@ Written to `data/out/` (gitignored):
 
 | file | content |
 | --- | --- |
-| `fiets.duckdb` | tables `neighbourhoods` (code, name, district_code, residents), `neighbourhood_monthly` (code, period, year, month, thefts, zeros included), `city_monthly` (the `GM0363` row, not the sum of neighbourhoods) and `metadata` (source, licence CC BY 4.0, table modified date, first and last period, division year, map year, generated at) |
+| `fiets.duckdb` | tables `neighbourhoods` (code, name, district_code, residents), `districts` (code, name), `neighbourhood_monthly` (code, period, year, month, thefts, zeros included), `city_monthly` (the `GM0363` row, not the sum of neighbourhoods) and `metadata` (source, licence CC BY 4.0, table modified date, first and last period, division year, map year, generated at) |
 | `neighbourhoods-<year>.topojson` | object `neighbourhoods` with properties `code`, `name` and `district` |
 
 Rates per 1,000 residents (hidden under 200 residents) and the last 12 months comparison (at least 30 thefts in each window, "stable" under 5%) live in `@fiets/core`.

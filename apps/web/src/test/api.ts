@@ -22,10 +22,10 @@ export const neighbourhoods: NeighbourhoodsResponse = {
   last: { from: "2025MM12", to: "2026MM11" },
   previous: { from: "2024MM12", to: "2025MM11" },
   neighbourhoods: [
-    { code: "BU0363AA01", name: "Planciusbuurt-Noord", district: "WK0363AA", residents: 325, last: 40, previous: 60, change: { percent: -33.33, trend: "down" }, rate: 123.08 },
-    { code: "BU0363AA02", name: "Planciusbuurt-Zuid", district: "WK0363AA", residents: 1500, last: 12, previous: 11, change: { percent: 9.1, trend: "insufficient" }, rate: 8 },
-    { code: "BU0363AB01", name: "Westelijke Eilanden", district: "WK0363AB", residents: 2400, last: 3, previous: 2, change: { percent: 50, trend: "insufficient" }, rate: 1.25 },
-    { code: "BU0363AD01", name: "Stationsplein e.o.", district: "WK0363AD", residents: 0, last: 94, previous: 90, change: { percent: 4.4, trend: "stable" }, rate: null },
+    { code: "BU0363AA01", name: "Planciusbuurt-Noord", district: "WK0363AA", districtName: "Haarlemmerbuurt", residents: 325, last: 40, previous: 60, change: { percent: -33.33, trend: "down" }, rate: 123.08 },
+    { code: "BU0363AA02", name: "Planciusbuurt-Zuid", district: "WK0363AA", districtName: "Haarlemmerbuurt", residents: 1500, last: 12, previous: 11, change: { percent: 9.1, trend: "insufficient" }, rate: 8 },
+    { code: "BU0363AB01", name: "Westelijke Eilanden", district: "WK0363AB", districtName: "Jordaan", residents: 2400, last: 3, previous: 2, change: { percent: 50, trend: "insufficient" }, rate: 1.25 },
+    { code: "BU0363AD01", name: "Stationsplein e.o.", district: "WK0363AD", districtName: "Burgwallen-Nieuwe Zijde", residents: 0, last: 94, previous: 90, change: { percent: 4.4, trend: "stable" }, rate: null },
   ],
 };
 

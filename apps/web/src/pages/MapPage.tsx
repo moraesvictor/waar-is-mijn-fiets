@@ -2,6 +2,7 @@ import { parsePeriod, RATE_MIN_RESIDENTS, type NeighbourhoodsResponse, type Summ
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
 import type { Topology } from "topojson-specification";
 import { useResource } from "../api.ts";
+import { useDocumentTitle } from "../documentTitle.ts";
 import { useI18n, type I18n } from "../i18n/context.ts";
 import { toFeatures } from "../map/geometry.ts";
 import { Legend } from "../map/Legend.tsx";
@@ -22,24 +23,27 @@ function periodLabel(i18n: I18n, period: string): string {
 function Headline({ summary }: { summary: SummaryResponse | null }) {
   const i18n = useI18n();
   const { t, byTrend, integer, percent } = i18n;
-  if (!summary) return <h1>{t("mapHeading")}</h1>;
-  const { city } = summary;
+  const city = summary?.city;
   return (
     <>
-      <h1>
-        {byTrend("headline", city.trend, {
-          count: integer(city.last.thefts),
-          percent: percent(Math.abs(city.changePercent ?? 0) / 100),
-        })}
+      <h1 tabIndex={-1}>
+        {city
+          ? byTrend("headline", city.trend, {
+              count: integer(city.last.thefts),
+              percent: percent(Math.abs(city.changePercent ?? 0) / 100),
+            })
+          : t("mapHeading")}
       </h1>
-      <p className="headline-period">
-        {t("headlinePeriod", {
-          from: periodLabel(i18n, city.last.from),
-          to: periodLabel(i18n, city.last.to),
-          previousFrom: periodLabel(i18n, city.previous.from),
-          previousTo: periodLabel(i18n, city.previous.to),
-        })}
-      </p>
+      {city && (
+        <p className="headline-period">
+          {t("headlinePeriod", {
+            from: periodLabel(i18n, city.last.from),
+            to: periodLabel(i18n, city.last.to),
+            previousFrom: periodLabel(i18n, city.previous.from),
+            previousTo: periodLabel(i18n, city.previous.to),
+          })}
+        </p>
+      )}
     </>
   );
 }
@@ -85,6 +89,7 @@ export function MapPage() {
   const [summary, retrySummary] = useResource<SummaryResponse>("/api/summary");
   const [list, retryList] = useResource<NeighbourhoodsResponse>("/api/neighbourhoods");
   const [topology, retryTopology] = useResource<Topology>("/api/map");
+  useDocumentTitle(null);
   const [view, setView] = useState<View>("count");
   const [selected, setSelected] = useState<string | null>(null);
   const stage = useRef<HTMLDivElement>(null);

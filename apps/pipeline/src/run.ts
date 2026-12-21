@@ -2,7 +2,7 @@ import { mkdir, rename, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { AMSTERDAM_MUNICIPALITY_CODE, compareLastTwelveMonths, type Comparison } from "@fiets/core";
 import { assemble, type UnmatchedCode } from "./assemble.ts";
-import { CATEGORY, FEED, TABLE_ID, downloadCategory, fetchTableInfo } from "./cbs.ts";
+import { CATEGORY, FEED, TABLE_ID, downloadCategory, fetchDistricts, fetchTableInfo } from "./cbs.ts";
 import type { Config } from "./config.ts";
 import { writeDatabase, type Metadata } from "./database.ts";
 import { ensureGeoPackage, readLandNeighbourhoods } from "./gpkg.ts";
@@ -32,6 +32,8 @@ export async function run(config: Config, log: (line: string) => void = () => {}
   const info = await fetchTableInfo();
   log(`CBS ${TABLE_ID}: modified ${info.modified}, downloading category ${CATEGORY.trim()}`);
   const download = await downloadCategory(config.cacheDir, info);
+  log(`CBS ${TABLE_ID}: reading district names`);
+  const districts = await fetchDistricts();
 
   log(`PDOK wijkenbuurten ${config.mapYear}: loading map`);
   const gpkg = await ensureGeoPackage(config.cacheDir, config.mapYear, config.gpkgPath);
@@ -62,7 +64,7 @@ export async function run(config: Config, log: (line: string) => void = () => {}
   const topologyFile = join(config.outDir, `neighbourhoods-${config.mapYear}.topojson`);
 
   log("Writing DuckDB database");
-  await writeDatabase(databaseFile, { neighbourhoods, neighbourhoodMonths: assembled.neighbourhoodMonths, cityMonths: assembled.cityMonths, metadata });
+  await writeDatabase(databaseFile, { neighbourhoods, districts, neighbourhoodMonths: assembled.neighbourhoodMonths, cityMonths: assembled.cityMonths, metadata });
 
   log("Simplifying the map to TopoJSON");
   const topology = await buildTopology(mapNeighbourhoods);
