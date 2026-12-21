@@ -169,3 +169,61 @@ describe("errors", () => {
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
   });
 });
+
+describe("GET /healthz", () => {
+  it("answers ok with the data version", async () => {
+    const res = await get("/healthz");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({ status: "ok", version: data.version, lastPeriod: "2026MM11", tableModified: "2026-12-17T02:00:00" });
+  });
+
+  it("answers 503 with Retry-After while the data is loading", async () => {
+    const res = await createApp({ current: () => null }).request("/healthz");
+    expect(res.status).toBe(503);
+    expect(res.headers.get("retry-after")).toBe("60");
+  });
+});
+
+describe("CORS", () => {
+  const front = "https://waar-is-mijn-fiets.example.workers.dev";
+  const withCors = () => createApp(data, { allowOrigin: (origin) => origin === front });
+
+  it("allows the configured origin and exposes Retry-After", async () => {
+    const res = await withCors().request("/api/summary", { headers: { origin: front } });
+    expect(res.headers.get("access-control-allow-origin")).toBe(front);
+    expect(res.headers.get("access-control-expose-headers")).toContain("Retry-After");
+    expect(res.headers.get("vary")).toBe("Accept-Encoding, Origin");
+  });
+
+  it("ignores other origins", async () => {
+    const res = await withCors().request("/api/summary", { headers: { origin: "https://evil.example" } });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("access-control-allow-origin")).toBeNull();
+  });
+
+  it("answers the preflight", async () => {
+    const res = await withCors().request("/api/summary", {
+      method: "OPTIONS",
+      headers: { origin: front, "access-control-request-method": "GET", "access-control-request-headers": "if-none-match" },
+    });
+    expect(res.status).toBe(204);
+    expect(res.headers.get("access-control-allow-origin")).toBe(front);
+    expect(res.headers.get("access-control-allow-methods")).toBe("GET, HEAD");
+  });
+
+  it("answers CORS on 503 so the site can read Retry-After", async () => {
+    const res = await createApp({ current: () => null }, { allowOrigin: () => true }).request("/api/summary", { headers: { origin: front } });
+    expect(res.status).toBe(503);
+    expect(res.headers.get("access-control-allow-origin")).toBe(front);
+  });
+});
+
+describe("rate limit", () => {
+  it("answers 429 with Retry-After for a client over the limit", async () => {
+    const limited = createApp(data, { clientIp: () => "198.51.100.1", rateLimit: (client) => (client === "198.51.100.1" ? { allowed: false, retryAfterS: 30 } : { allowed: true }) });
+    const res = await limited.request("/api/summary");
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("30");
+  });
+});

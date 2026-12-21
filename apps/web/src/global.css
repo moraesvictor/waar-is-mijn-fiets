@@ -125,6 +125,25 @@ h1 {
   margin: 0.75rem 0 0;
 }
 
+.server-waking {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--color-ink);
+  background: var(--color-surface);
+}
+
+.server-waking:empty {
+  display: none;
+}
+
+.server-waking p {
+  margin: 0;
+  flex: 1 1 20rem;
+}
+
 .state-error {
   padding: 0.75rem 1rem;
   border-left: 4px solid var(--color-ink);

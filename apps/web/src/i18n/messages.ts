@@ -92,6 +92,8 @@ export interface Messages {
   loading: string;
   loadError: string;
   retry: string;
+  serverWaking: string;
+  retryNow: string;
   viewLabel: string;
   viewCount: string;
   viewRate: string;
@@ -179,6 +181,8 @@ const en: Messages = {
   loading: "Loading the theft figures…",
   loadError: "The theft figures could not be loaded. Check your connection and try again.",
   retry: "Try again",
+  serverWaking: "The server is waking up after a quiet spell. This can take up to a minute; we keep trying on our own.",
+  retryNow: "Try now",
   viewLabel: "Colour neighbourhoods by",
   viewCount: "Count",
   viewRate: "Per 1,000 residents",
@@ -345,6 +349,8 @@ const nl: Messages = {
   loading: "Diefstalcijfers laden…",
   loadError: "De diefstalcijfers konden niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
   retry: "Opnieuw proberen",
+  serverWaking: "De server wordt wakker na een rustige periode. Dit kan tot een minuut duren; we blijven het zelf proberen.",
+  retryNow: "Nu proberen",
   viewLabel: "Kleur de buurten op",
   viewCount: "Aantal",
   viewRate: "Per 1.000 inwoners",
