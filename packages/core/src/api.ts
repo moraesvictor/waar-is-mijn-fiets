@@ -24,6 +24,7 @@ export interface NeighbourhoodSummary {
   code: string;
   name: string;
   district: string;
+  districtName: string | null;
   residents: number | null;
   last: number;
   previous: number;

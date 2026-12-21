@@ -2,8 +2,9 @@ import { access, rename, rm } from "node:fs/promises";
 import { DuckDBInstance, type DuckDBConnection } from "@duckdb/node-api";
 import { parsePeriod, type MonthlyCount } from "@fiets/core";
 import type { NeighbourhoodMonth, NeighbourhoodRecord } from "./assemble.ts";
+import type { District } from "./cbs.ts";
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export interface Metadata {
   source: string;
@@ -21,6 +22,7 @@ export interface Metadata {
 
 export interface DatabaseContent {
   neighbourhoods: readonly NeighbourhoodRecord[];
+  districts?: readonly District[];
   neighbourhoodMonths: readonly NeighbourhoodMonth[];
   cityMonths: readonly MonthlyCount[];
   metadata: Metadata;
@@ -40,6 +42,7 @@ function yearMonth(period: string) {
 
 const SCHEMA = [
   "CREATE TABLE neighbourhoods (code VARCHAR NOT NULL, name VARCHAR NOT NULL, district_code VARCHAR NOT NULL, residents INTEGER)",
+  "CREATE TABLE districts (code VARCHAR NOT NULL, name VARCHAR NOT NULL)",
   "CREATE TABLE neighbourhood_monthly (code VARCHAR NOT NULL, period VARCHAR NOT NULL, year SMALLINT NOT NULL, month TINYINT NOT NULL, thefts INTEGER NOT NULL)",
   "CREATE TABLE city_monthly (period VARCHAR NOT NULL, year SMALLINT NOT NULL, month TINYINT NOT NULL, thefts INTEGER NOT NULL)",
   `CREATE TABLE metadata (
@@ -71,6 +74,14 @@ async function fill(connection: DuckDBConnection, content: DatabaseContent) {
     neighbourhoods.endRow();
   }
   neighbourhoods.closeSync();
+
+  const districts = await connection.createAppender("districts");
+  for (const d of content.districts ?? []) {
+    districts.appendVarchar(d.code);
+    districts.appendVarchar(d.name);
+    districts.endRow();
+  }
+  districts.closeSync();
 
   const months = await connection.createAppender("neighbourhood_monthly");
   for (const row of content.neighbourhoodMonths) {

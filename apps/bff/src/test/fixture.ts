@@ -29,6 +29,7 @@ export async function createFixture({ tableModified = TABLE_MODIFIED }: { tableM
       { code: "BU0363AD01", name: "Stationsplein e.o.", districtCode: "WK0363AD", residents: null },
       { code: "BU0363AH05", name: "Leidsebuurt-Zuidwest", districtCode: "WK0363AH", residents: 170 },
     ],
+    districts: [{ code: "WK0363AA", name: "Haarlemmerbuurt" }],
     neighbourhoodMonths: Object.entries(thefts).flatMap(([code, count]) => periods.map((period) => ({ code, period, thefts: count(period) }))),
     cityMonths: periods.map((period) => ({ period, thefts: inLastWindow(period) ? 1000 : 1100 })),
     metadata: {

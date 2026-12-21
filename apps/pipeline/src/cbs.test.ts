@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cacheFileName, dataUrl, fetchAllPages, toCbsRow } from "./cbs.ts";
+import { cacheFileName, dataUrl, districtsUrl, fetchAllPages, fetchDistricts, toCbsRow } from "./cbs.ts";
 
 const json = (body: unknown) => new Response(JSON.stringify(body));
 
@@ -31,5 +31,15 @@ describe("toCbsRow", () => {
 describe("cacheFileName", () => {
   it("changes with every table release", () => {
     expect(cacheFileName("BU0363", "2026-12-17T02:00:00")).toBe("47022NED_1.2.3_BU0363_20261217020000.json");
+  });
+});
+
+describe("fetchDistricts", () => {
+  it("reads the Amsterdam district names from the region dimension", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(json({ value: [{ Key: "WK0363AA  ", Title: "Haarlemmerbuurt" }] }));
+    expect(await fetchDistricts({ fetchImpl })).toEqual([{ code: "WK0363AA", name: "Haarlemmerbuurt" }]);
+    const url = new URL(districtsUrl());
+    expect(url.pathname).toBe("/ODataFeed/odata/47022NED/WijkenEnBuurten");
+    expect(url.searchParams.get("$filter")).toBe("startswith(Key,'WK0363')");
   });
 });

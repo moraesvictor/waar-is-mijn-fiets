@@ -70,6 +70,26 @@ export function toCbsRow(row: ApiRow): CbsRow {
   return { region: normalizeRegionCode(row.WijkenEnBuurten), period: row.Perioden.trim(), thefts: row.GeregistreerdeMisdrijven_1 };
 }
 
+export interface District {
+  code: string;
+  name: string;
+}
+
+interface ApiRegion {
+  Key: string;
+  Title: string;
+}
+
+export function districtsUrl(prefix = "WK0363"): string {
+  const params = new URLSearchParams({ $format: "json", $filter: `startswith(Key,'${prefix}')`, $select: "Key,Title" });
+  return `${FEED}/WijkenEnBuurten?${params}`;
+}
+
+export async function fetchDistricts(options?: RetryOptions): Promise<District[]> {
+  const rows = await fetchAllPages<ApiRegion>(districtsUrl(), options);
+  return rows.map((row) => ({ code: normalizeRegionCode(row.Key), name: row.Title.trim() }));
+}
+
 export function cacheFileName(prefix: string, modified: string): string {
   return `${TABLE_ID}_${normalizeCategory(CATEGORY)}_${prefix}_${modified.replace(/[^0-9]/g, "")}.json`;
 }
