@@ -1,9 +1,10 @@
 import "maplibre-gl/dist/maplibre-gl.css";
-import { AttributionControl, Map as MapLibre, setWorkerUrl, type ExpressionSpecification, type GeoJSONSource, type MapLayerMouseEvent } from "maplibre-gl";
+import { AttributionControl, Map as MapLibre, setWorkerUrl, type ExpressionSpecification, type LineLayerSpecification, type GeoJSONSource, type MapLayerMouseEvent } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { useI18n } from "../i18n/context.ts";
-import { ARROW_KEYS, boundsOf, centre, centres, nearest, nextInDirection, toKm, type ArrowKey, type NeighbourhoodCollection, type Point } from "./geometry.ts";
+import { ARROW_KEYS, boundsOf, centres, nearest, nextInDirection, toKm, type ArrowKey, type NeighbourhoodCollection } from "./geometry.ts";
+import { clearArea, needsMove, offsetFor, targetZoom } from "./reveal.ts";
 import { FILL_OPACITY, NO_RATE } from "./scale.ts";
 
 setWorkerUrl(workerUrl);
@@ -27,6 +28,23 @@ const padding = (container: HTMLElement) => (container.clientWidth >= 700 ? 32 :
 
 const withRole = (role: "selected" | "cursor") => ["==", ["get", "role"], role] as ExpressionSpecification;
 
+const byZoom = (low: number, high: number) => ["interpolate", ["linear"], ["zoom"], 10, low, 15, high] as ExpressionSpecification;
+
+export const HIGHLIGHT_LAYERS: { id: string; role: "selected" | "cursor"; paint: NonNullable<LineLayerSpecification["paint"]> }[] = [
+  { id: "selected-halo", role: "selected", paint: { "line-color": PAPER, "line-width": byZoom(6, 9) } },
+  { id: "selected", role: "selected", paint: { "line-color": INK, "line-width": byZoom(3, 5) } },
+  { id: "cursor-halo", role: "cursor", paint: { "line-color": PAPER, "line-width": byZoom(5, 7) } },
+  { id: "cursor", role: "cursor", paint: { "line-color": INK, "line-width": byZoom(2.5, 3.5), "line-dasharray": [2, 1] } },
+];
+
+const isFocusVisible = (element: Element) => {
+  try {
+    return element.matches(":focus-visible");
+  } catch {
+    return true;
+  }
+};
+
 interface Props {
   collection: NeighbourhoodCollection;
   levels: ReadonlyMap<string, number>;
@@ -35,13 +53,14 @@ interface Props {
   onSelect: (code: string) => void;
   onClose: () => void;
   describe: (code: string) => string;
+  overlay: RefObject<HTMLElement | null>;
 }
 
-export function NeighbourhoodMap({ collection, levels, colours, selected, onSelect, onClose, describe }: Props) {
+export function NeighbourhoodMap({ collection, levels, colours, selected, onSelect, onClose, describe, overlay }: Props) {
   const { t } = useI18n();
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
-  const onSelectRef = useRef(onSelect);
+  const chooseRef = useRef(onSelect);
   const [ready, setReady] = useState(false);
   const [cursor, setCursor] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
@@ -65,8 +84,31 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, onSele
   );
 
   useEffect(() => {
-    onSelectRef.current = onSelect;
+    chooseRef.current = (code: string) => {
+      setCursor(code);
+      onSelect(code);
+    };
   }, [onSelect]);
+
+  const reveal = useCallback(
+    (code: string) => {
+      const map = mapRef.current;
+      const feature = byCode.get(code);
+      const element = container.current;
+      if (!map || !feature || !element) return;
+      const panel = overlay.current?.getBoundingClientRect() ?? null;
+      const padding = clearArea(element.getBoundingClientRect(), panel, window.innerHeight);
+      const bounds = boundsOf({ type: "FeatureCollection", features: [feature] });
+      const [south, north] = [map.project(bounds[0]), map.project(bounds[1])];
+      const box = { left: south.x, right: north.x, top: north.y, bottom: south.y };
+      if (!needsMove(box, { width: element.clientWidth, height: element.clientHeight }, padding)) return;
+      const fit = map.cameraForBounds(bounds, { padding })?.zoom;
+      const zoom = fit === undefined ? map.getZoom() : targetZoom(map.getZoom(), fit);
+      const center: [number, number] = [(bounds[0][0] + bounds[1][0]) / 2, (bounds[0][1] + bounds[1][1]) / 2];
+      map.easeTo({ center, zoom, offset: offsetFor(padding) });
+    },
+    [byCode, overlay],
+  );
 
   useEffect(() => {
     if (!container.current) return;
@@ -112,13 +154,11 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, onSele
         firstLabel,
       );
       map.addSource("highlights", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      map.addLayer({ id: "selected-halo", type: "line", source: "highlights", filter: withRole("selected"), paint: { "line-color": PAPER, "line-width": 7 } });
-      map.addLayer({ id: "selected", type: "line", source: "highlights", filter: withRole("selected"), paint: { "line-color": INK, "line-width": 3.5 } });
-      map.addLayer({ id: "cursor-halo", type: "line", source: "highlights", filter: withRole("cursor"), paint: { "line-color": PAPER, "line-width": 6 } });
-      map.addLayer({ id: "cursor", type: "line", source: "highlights", filter: withRole("cursor"), paint: { "line-color": INK, "line-width": 2.5, "line-dasharray": [2, 1] } });
+      for (const { id, role, paint } of HIGHLIGHT_LAYERS)
+        map.addLayer({ id, type: "line", source: "highlights", filter: withRole(role), layout: { "line-join": "round", "line-cap": "round" }, paint });
       const select = (event: MapLayerMouseEvent) => {
         const code = event.features?.[0]?.properties["code"];
-        if (typeof code === "string") onSelectRef.current(code);
+        if (typeof code === "string") chooseRef.current(code);
       };
       for (const layer of ["fill", "no-rate"]) {
         map.on("click", layer, select);
@@ -147,7 +187,7 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, onSele
     if (!ready || !map) return;
     const features = ([
       [selected, "selected"],
-      [active, "cursor"],
+      [active === selected ? null : active, "cursor"],
     ] as const).flatMap(([code, role]) => {
       const feature = code ? byCode.get(code) : undefined;
       return feature ? [{ ...feature, properties: { code: feature.properties.code, role } }] : [];
@@ -156,12 +196,8 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, onSele
   }, [ready, selected, active, byCode]);
 
   useEffect(() => {
-    const map = mapRef.current;
-    const feature = selected ? byCode.get(selected) : undefined;
-    if (!ready || !map || !feature) return;
-    const point = centre(feature.geometry);
-    if (!map.getBounds().contains(point)) map.easeTo({ center: point });
-  }, [ready, selected, byCode]);
+    if (ready && selected) reveal(selected);
+  }, [ready, selected, reveal]);
 
   const startingPoint = (): string | null => {
     if (selected && centresKm.has(selected)) return selected;
@@ -172,12 +208,11 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, onSele
   const moveTo = (code: string) => {
     setCursor(code);
     setAnnouncement(describe(code));
-    const map = mapRef.current;
-    const point: Point | undefined = centresLngLat.get(code);
-    if (map && point && !map.getBounds().contains(point)) map.easeTo({ center: point });
+    reveal(code);
   };
 
-  const onFocus = () => {
+  const onFocus = (element: Element) => {
+    if (!isFocusVisible(element)) return;
     setFocused(true);
     const code = cursor && centresKm.has(cursor) ? cursor : startingPoint();
     if (code) moveTo(code);
@@ -188,6 +223,7 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, onSele
     const map = mapRef.current;
     if (ARROW_KEYS.includes(event.key)) {
       event.preventDefault();
+      setFocused(true);
       const from = cursor && centresKm.has(cursor) ? cursor : startingPoint();
       if (!from) return;
       const next = nextInDirection(from, event.key as ArrowKey, centresKm);
@@ -198,7 +234,12 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, onSele
       }
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      if (cursor) onSelect(cursor);
+      if (cursor && focused) onSelect(cursor);
+      else {
+        setFocused(true);
+        const code = cursor && centresKm.has(cursor) ? cursor : startingPoint();
+        if (code) moveTo(code);
+      }
     } else if (event.key === "Escape") {
       event.preventDefault();
       onClose();
@@ -222,7 +263,7 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, onSele
         aria-label={t("mapLabel")}
         aria-describedby={`${id}-instructions`}
         aria-busy={!ready}
-        onFocus={(event) => event.target === event.currentTarget && onFocus()}
+        onFocus={(event) => event.target === event.currentTarget && onFocus(event.currentTarget)}
         onBlur={(event) => event.target === event.currentTarget && setFocused(false)}
         onKeyDown={onKeyDown}
       />

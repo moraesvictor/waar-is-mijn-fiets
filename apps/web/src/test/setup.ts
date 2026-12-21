@@ -13,7 +13,7 @@ export class FakeMap {
   highlights: Highlight[] = [];
   paint = new Map<string, unknown>();
   handlers = new Map<string, (event: unknown) => void>();
-  inView = true;
+  layers: { id: string; type: string; paint?: Record<string, unknown> }[] = [];
   easeTo = vi.fn();
   zoomIn = vi.fn();
   zoomOut = vi.fn();
@@ -26,7 +26,9 @@ export class FakeMap {
   addControl() {}
   addImage() {}
   addSource() {}
-  addLayer() {}
+  addLayer(layer: FakeMap["layers"][number]) {
+    this.layers.push(layer);
+  }
   remove() {}
   on(type: string, layer: string, handler: (event: unknown) => void) {
     this.handlers.set(`${type}:${layer}`, handler);
@@ -40,11 +42,17 @@ export class FakeMap {
   getStyle() {
     return { layers: [{ id: "label", type: "symbol" }] };
   }
+  getZoom() {
+    return 10;
+  }
+  project([lng, lat]: [number, number]) {
+    return { x: lng * 1000, y: -lat * 1000 };
+  }
+  cameraForBounds() {
+    return { zoom: 14 };
+  }
   getCenter() {
     return { lng: 4.881, lat: 52.381 };
-  }
-  getBounds() {
-    return { contains: () => this.inView };
   }
   setPaintProperty(layer: string, property: string, value: unknown) {
     this.paint.set(`${layer}.${property}`, value);

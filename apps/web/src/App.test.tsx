@@ -117,12 +117,49 @@ describe("map", () => {
     expect(within(panel).getByText("12 thefts")).toBeTruthy();
     expect(within(panel).getByText("8.0 per 1,000 residents")).toBeTruthy();
     expect(within(panel).getByText("Too few thefts to compare: under 30 in one of the two periods")).toBeTruthy();
-    expect(lastMap()?.highlights.map((h) => h.properties)).toEqual([
-      { code: "BU0363AA02", role: "selected" },
-      { code: "BU0363AA02", role: "cursor" },
-    ]);
+    expect(lastMap()?.highlights.map((h) => h.properties)).toEqual([{ code: "BU0363AA02", role: "selected" }]);
     fireEvent.keyDown(map, { key: "Escape" });
     expect(screen.queryByRole("region", { name: "Planciusbuurt-Zuid" })).toBeNull();
+    expect(lastMap()?.highlights.map((h) => h.properties)).toEqual([{ code: "BU0363AA02", role: "cursor" }]);
+  });
+
+  it("outlines the keyboard cursor and the selected neighbourhood separately", async () => {
+    visit("/en");
+    const map = await mapReady();
+    act(() => map.focus());
+    fireEvent.keyDown(map, { key: "ArrowRight" });
+    expect(lastMap()?.highlights.map((h) => h.properties)).toEqual([{ code: "BU0363AA02", role: "cursor" }]);
+    fireEvent.keyDown(map, { key: "Enter" });
+    fireEvent.keyDown(map, { key: "ArrowLeft" });
+    expect(lastMap()?.highlights.map((h) => h.properties)).toEqual([
+      { code: "BU0363AA02", role: "selected" },
+      { code: "BU0363AA01", role: "cursor" },
+    ]);
+    act(() => map.blur());
+    expect(lastMap()?.highlights.map((h) => h.properties)).toEqual([{ code: "BU0363AA02", role: "selected" }]);
+  });
+
+  it("draws the selection as a black outline with a white edge above every fill", async () => {
+    visit("/en");
+    await mapReady();
+    const ids = lastMap()?.layers.map((layer) => layer.id) ?? [];
+    for (const fill of ["fill", "no-rate", "borders"]) expect(ids.indexOf("selected-halo")).toBeGreaterThan(ids.indexOf(fill));
+    expect(ids.indexOf("selected")).toBeGreaterThan(ids.indexOf("selected-halo"));
+    expect(ids.indexOf("cursor")).toBeGreaterThan(ids.indexOf("cursor-halo"));
+    const paint = (id: string) => lastMap()?.layers.find((layer) => layer.id === id)?.paint;
+    expect(paint("selected")?.["line-color"]).toBe("#111111");
+    expect(paint("selected-halo")?.["line-color"]).toBe("#ffffff");
+    expect(paint("cursor")?.["line-dasharray"]).toEqual([2, 1]);
+  });
+
+  it("keeps the selection outline in the rate view and on hatched neighbourhoods", async () => {
+    visit("/en");
+    await mapReady();
+    fireEvent.click(screen.getByRole("radio", { name: "Per 1,000 residents" }));
+    act(() => lastMap()?.handlers.get("click:no-rate")?.({ features: [{ properties: { code: "BU0363AD01" } }] }));
+    expect(lastMap()?.highlights.map((h) => h.properties)).toEqual([{ code: "BU0363AD01", role: "selected" }]);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(lastMap()?.highlights.filter((h) => h.properties.role === "selected")).toEqual([]);
   });
 
   it("announces when there is nothing in that direction and zooms with + and -", async () => {

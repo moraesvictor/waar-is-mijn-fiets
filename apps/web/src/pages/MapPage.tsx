@@ -88,6 +88,7 @@ export function MapPage() {
   const [view, setView] = useState<View>("count");
   const [selected, setSelected] = useState<string | null>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
 
   const failed = [summary, list, topology].some((r) => r.status === "error");
   const retry = () => {
@@ -164,10 +165,10 @@ export function MapPage() {
       <div className="map-stage" ref={stage}>
         {collection && list.status === "ready" && (
           <Suspense fallback={<p className="map-loading">{t("mapLoading")}</p>}>
-            <NeighbourhoodMap collection={collection} levels={levels} colours={colours} selected={selected} onSelect={setSelected} onClose={close} describe={describe} />
+            <NeighbourhoodMap collection={collection} levels={levels} colours={colours} selected={selected} onSelect={setSelected} onClose={close} describe={describe} overlay={panel} />
           </Suspense>
         )}
-        {current && <NeighbourhoodPanel neighbourhood={current} onClose={closeAndFocusMap} />}
+        {current && <NeighbourhoodPanel ref={panel} neighbourhood={current} onClose={closeAndFocusMap} />}
       </div>
       {list.status === "ready" && (
         <div className="legend-area">
