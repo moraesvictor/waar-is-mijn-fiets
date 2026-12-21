@@ -107,7 +107,7 @@ export async function openData(databaseFile: string, mapFile?: string): Promise<
     };
 
     return {
-      version: createHash("sha1").update(`${metadata.table_modified}|${metadata.map_year}`).digest("base64url").slice(0, 12),
+      version: createHash("sha1").update(JSON.stringify([metadata, neighbourhoods, cityMonths])).update(map).digest("base64url").slice(0, 12),
       summary: {
         city,
         firstPeriod,

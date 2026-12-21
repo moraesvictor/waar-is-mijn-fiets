@@ -123,6 +123,16 @@ describe("caching", () => {
     expect((await newer.request("/api/summary", { headers: { "if-none-match": before ?? "" } })).status).toBe(200);
   });
 
+  it("changes the ETag when the data changes under the same table date", async () => {
+    const fixture = await createFixture({ districts: [] });
+    disposers.push(fixture.dispose);
+    const withoutNames = createApp(await openData(fixture.file));
+    const before = (await withoutNames.request("/api/neighbourhoods")).headers.get("etag");
+    const after = (await get("/api/neighbourhoods")).headers.get("etag");
+    expect(after).not.toBe(before);
+    expect((await get("/api/neighbourhoods", { "if-none-match": before ?? "" })).status).toBe(200);
+  });
+
   it("compresses large responses", async () => {
     const res = await get("/api/neighbourhoods", { "accept-encoding": "gzip" });
     expect(res.headers.get("content-encoding")).toBe("gzip");

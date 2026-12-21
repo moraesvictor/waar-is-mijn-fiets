@@ -20,7 +20,10 @@ const thefts: Record<string, (period: string) => number> = {
 
 export const topology = JSON.stringify({ type: "Topology", objects: { neighbourhoods: { type: "GeometryCollection", geometries: [] } }, arcs: [] });
 
-export async function createFixture({ tableModified = TABLE_MODIFIED }: { tableModified?: string } = {}) {
+export async function createFixture({
+  tableModified = TABLE_MODIFIED,
+  districts = [{ code: "WK0363AA", name: "Haarlemmerbuurt" }],
+}: { tableModified?: string; districts?: { code: string; name: string }[] } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "fiets-bff-"));
   const file = join(dir, "fiets.duckdb");
   await writeDatabase(file, {
@@ -29,7 +32,7 @@ export async function createFixture({ tableModified = TABLE_MODIFIED }: { tableM
       { code: "BU0363AD01", name: "Stationsplein e.o.", districtCode: "WK0363AD", residents: null },
       { code: "BU0363AH05", name: "Leidsebuurt-Zuidwest", districtCode: "WK0363AH", residents: 170 },
     ],
-    districts: [{ code: "WK0363AA", name: "Haarlemmerbuurt" }],
+    districts,
     neighbourhoodMonths: Object.entries(thefts).flatMap(([code, count]) => periods.map((period) => ({ code, period, thefts: count(period) }))),
     cityMonths: periods.map((period) => ({ period, thefts: inLastWindow(period) ? 1000 : 1100 })),
     metadata: {
