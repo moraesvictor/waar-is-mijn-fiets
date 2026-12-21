@@ -40,7 +40,7 @@ afterEach(() => {
 
 describe("map page column", () => {
   it("explains under-reporting in a note that links to the about page", async () => {
-    visit("/en");
+    visit("/en/map");
     const note = await screen.findByRole("note");
     expect(note.textContent).toContain("Many bike thefts are never reported to the police, so these numbers are below reality.");
     expect(within(note).getByRole("link", { name: "Understand the data" }).getAttribute("href")).toBe("/en/about");
@@ -48,7 +48,7 @@ describe("map page column", () => {
   });
 
   it("speaks Dutch in the note and the actions", async () => {
-    visit("/nl");
+    visit("/nl/kaart");
     const note = await screen.findByRole("note");
     expect(within(note).getByRole("link", { name: "Meer over de cijfers" }).getAttribute("href")).toBe("/nl/about");
     expect(screen.getByRole("link", { name: "Bekijk als tabel" }).getAttribute("href")).toBe("/nl/ranking");
@@ -56,7 +56,7 @@ describe("map page column", () => {
   });
 
   it("marks the active colouring chip with a check as well as colour", async () => {
-    visit("/en");
+    visit("/en/map");
     await mapReady();
     const group = screen.getByRole("group", { name: "Colour neighbourhoods by" });
     const count = within(group).getByRole("radio", { name: "Count" });
@@ -72,7 +72,7 @@ describe("map page column", () => {
   });
 
   it("links to the ranking as the table view", async () => {
-    visit("/en");
+    visit("/en/map");
     await mapReady();
     fireEvent.click(screen.getByRole("link", { name: "See as table" }));
     expect(window.location.pathname).toBe("/en/ranking");
@@ -83,7 +83,7 @@ describe("share", () => {
   it("copies the link and announces it when the browser cannot share", async () => {
     const writeText = vi.fn(async () => undefined);
     setNavigator("clipboard", { writeText });
-    visit("/en");
+    visit("/en/map");
     await mapReady();
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     await waitFor(() => expect(screen.getByText("Link copied").getAttribute("role")).toBe("status"));
@@ -91,7 +91,7 @@ describe("share", () => {
   });
 
   it("explains what to do when the link cannot be copied", async () => {
-    visit("/en");
+    visit("/en/map");
     await mapReady();
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     expect(await screen.findByText("The link could not be copied. Copy it from the address bar.")).toBeTruthy();
@@ -100,7 +100,7 @@ describe("share", () => {
   it("uses the share sheet when there is one, without an extra announcement", async () => {
     const share = vi.fn(async () => undefined);
     setNavigator("share", share);
-    visit("/nl");
+    visit("/nl/kaart");
     await mapReady();
     fireEvent.click(screen.getByRole("button", { name: "Delen" }));
     await waitFor(() => expect(share).toHaveBeenCalledWith({ title: "Waar Is Mijn Fiets?", url: window.location.href }));
@@ -110,7 +110,7 @@ describe("share", () => {
 
 describe("legend", () => {
   it("floats on the map on wide screens with the colours as seen through the fill", async () => {
-    visit("/en");
+    visit("/en/map");
     await mapReady();
     const legend = screen.getByRole("figure", { name: "Thefts in the last 12 months" });
     expect(legend.closest(".map-legend")?.parentElement?.className).toBe("map-stage");
@@ -121,7 +121,7 @@ describe("legend", () => {
 
   it("moves into the summary sheet on small screens and keeps the hatched entry in the rate view", async () => {
     stubMatchMedia((query) => query.includes("max-width"));
-    visit("/en");
+    visit("/en/map");
     await mapReady();
     fireEvent.click(screen.getByRole("radio", { name: "Per 1,000 residents" }));
     const legend = screen.getByRole("figure", { name: "Thefts per 1,000 residents, last 12 months" });
@@ -134,7 +134,7 @@ describe("legend", () => {
 describe("summary sheet", () => {
   it("collapses and expands with the handle and starts collapsed on low screens", async () => {
     stubMatchMedia((query) => query.includes("max-height"));
-    visit("/en");
+    visit("/en/map");
     await mapReady();
     const handle = screen.getByRole("button", { name: "Expand the summary panel" });
     expect(handle.getAttribute("aria-expanded")).toBe("false");
@@ -145,7 +145,7 @@ describe("summary sheet", () => {
   });
 
   it("makes room for the neighbourhood panel and restores the sheet when it closes", async () => {
-    visit("/en");
+    visit("/en/map");
     await mapReady();
     const page = document.querySelector(".map-page");
     expect(page?.getAttribute("data-sheet")).toBe("open");
@@ -158,7 +158,7 @@ describe("summary sheet", () => {
 
 describe("basemap", () => {
   it("mutes the land and water of the basemap under the neighbourhoods", async () => {
-    visit("/en");
+    visit("/en/map");
     await mapReady();
     const paint = maps.at(-1)?.paint;
     expect(paint?.get("background.background-color")).toBe("#f4f4f2");
@@ -170,7 +170,7 @@ describe("basemap", () => {
 describe("locate", () => {
   it("finds the user with the geolocate control and announces failures", async () => {
     setNavigator("geolocation", {});
-    visit("/en");
+    visit("/en/map");
     await mapReady();
     fireEvent.click(screen.getByRole("button", { name: "Show my location" }));
     const control = geolocations.at(-1);
@@ -182,7 +182,7 @@ describe("locate", () => {
   });
 
   it("has no locate button when the browser has no geolocation", async () => {
-    visit("/nl");
+    visit("/nl/kaart");
     await mapReady();
     expect(screen.queryByRole("button", { name: "Toon mijn locatie" })).toBeNull();
   });

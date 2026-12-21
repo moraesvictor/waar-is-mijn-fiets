@@ -26,12 +26,13 @@ export function preferredLocale(languages: readonly string[]): Locale {
   return defaultLocale;
 }
 
-export const pathSegments: Record<string, Record<Locale, string>> = {
+export const pathSegments = {
   neighbourhood: { en: "neighbourhood", nl: "buurt" },
-};
+  map: { en: "map", nl: "kaart" },
+} satisfies Record<string, Record<Locale, string>>;
 
 export function translateSegment(segment: string, locale: Locale): string {
-  const names = Object.values(pathSegments).find((byLocale) => Object.values(byLocale).includes(segment));
+  const names = Object.values<Record<Locale, string>>(pathSegments).find((byLocale) => Object.values(byLocale).includes(segment));
   return names ? names[locale] : segment;
 }
 

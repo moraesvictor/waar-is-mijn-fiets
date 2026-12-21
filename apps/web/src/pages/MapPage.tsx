@@ -150,7 +150,7 @@ export function MapPage() {
   const [summary, retrySummary] = useResource<SummaryResponse>("/api/summary");
   const [list, retryList] = useResource<NeighbourhoodsResponse>("/api/neighbourhoods");
   const [topology, retryTopology] = useResource<Topology>("/api/map");
-  useDocumentTitle(null);
+  useDocumentTitle(i18n.messages.pages.navMap);
   const [view, setView] = useState<View>("count");
   const [selected, setSelected] = useState<string | null>(null);
   const stage = useRef<HTMLDivElement>(null);

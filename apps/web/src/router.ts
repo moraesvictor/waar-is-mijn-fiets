@@ -1,3 +1,4 @@
+import { pathSegments, type Locale } from "./i18n/locales.ts";
 import { useSyncExternalStore } from "react";
 
 function subscribe(onChange: () => void): () => void {
@@ -20,19 +21,25 @@ export function navigate(path: string, options: { replace?: boolean } = {}): voi
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-export type Route = "map" | "ranking" | "about";
+export type Route = "home" | "map" | "ranking" | "about";
 
-const routeSegments: Record<Exclude<Route, "map">, string> = { ranking: "ranking", about: "about" };
+const routeSegments: Record<Route, Record<Locale, string>> = {
+  home: { en: "", nl: "" },
+  map: pathSegments.map,
+  ranking: { en: "ranking", nl: "ranking" },
+  about: { en: "about", nl: "about" },
+};
 
-export function routePath(locale: string, route: Route): string {
-  return route === "map" ? `/${locale}` : `/${locale}/${routeSegments[route]}`;
+export function routePath(locale: Locale, route: Route): string {
+  const segment = routeSegments[route][locale];
+  return segment ? `/${locale}/${segment}` : `/${locale}`;
 }
 
 export function routeFromPath(pathname: string): Route | null {
   const rest = pathname.split("/").filter(Boolean).slice(1);
-  if (rest.length === 0) return "map";
+  if (rest.length === 0) return "home";
   if (rest.length > 1) return null;
-  const match = (Object.keys(routeSegments) as Exclude<Route, "map">[]).find((route) => routeSegments[route] === rest[0]);
+  const match = (Object.keys(routeSegments) as Route[]).find((route) => route !== "home" && Object.values(routeSegments[route]).includes(rest[0] ?? ""));
   return match ?? null;
 }
 

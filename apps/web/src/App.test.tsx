@@ -29,8 +29,8 @@ afterEach(() => {
 });
 
 describe("App", () => {
-  it("renders the English map page at /en", async () => {
-    visit("/en");
+  it("renders the English map page at /en/map", async () => {
+    visit("/en/map");
     expect(screen.getByRole("heading", { level: 1, name: "Where bikes and mopeds are stolen" })).toBeTruthy();
     const card = await screen.findByRole("region", { name: "Amsterdam, whole city" });
     await waitFor(() => expect(card.getAttribute("aria-busy")).toBe("false"));
@@ -42,8 +42,8 @@ describe("App", () => {
     expect(document.documentElement.lang).toBe("en");
   });
 
-  it("renders the Dutch map page at /nl", async () => {
-    visit("/nl");
+  it("renders the Dutch map page at /nl/kaart", async () => {
+    visit("/nl/kaart");
     expect(screen.getByRole("heading", { level: 1, name: "Waar fietsen en brommers worden gestolen" })).toBeTruthy();
     const card = await screen.findByRole("region", { name: "Amsterdam, hele stad" });
     await waitFor(() => expect(card.getAttribute("aria-busy")).toBe("false"));
@@ -70,7 +70,7 @@ describe("App", () => {
 
 describe("loading and errors", () => {
   it("shows a loading message until the data arrives", async () => {
-    visit("/en");
+    visit("/en/map");
     const card = screen.getByRole("region", { name: "Amsterdam, whole city" });
     expect(card.getAttribute("aria-busy")).toBe("true");
     expect(within(card).getByRole("status").textContent).toBe("Loading the theft figures…");
@@ -83,7 +83,7 @@ describe("loading and errors", () => {
     vi.unstubAllGlobals();
     let failing = true;
     const fetch = stubApi((url) => failing && url === "/api/neighbourhoods");
-    visit("/en");
+    visit("/en/map");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("The theft figures could not be loaded.");
     failing = false;
@@ -97,7 +97,7 @@ describe("loading and errors", () => {
 
 describe("map", () => {
   it("colours neighbourhoods by count with a legend that shows the class numbers", async () => {
-    visit("/en");
+    visit("/en/map");
     await mapReady();
     const legend = screen.getByRole("figure", { name: "Thefts in the last 12 months" });
     expect(within(legend).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["0 to 7", "8 to 19", "20 to 34", "35 to 59", "60 or more"]);
@@ -106,7 +106,7 @@ describe("map", () => {
   });
 
   it("switches to the rate per 1,000 residents and hatches small neighbourhoods", async () => {
-    visit("/en");
+    visit("/en/map");
     await mapReady();
     fireEvent.click(screen.getByRole("radio", { name: "Per 1,000 residents" }));
     const legend = screen.getByRole("figure", { name: "Thefts per 1,000 residents, last 12 months" });
@@ -118,7 +118,7 @@ describe("map", () => {
   });
 
   it("opens the panel with the keyboard and closes it with Escape", async () => {
-    visit("/en");
+    visit("/en/map");
     const map = await mapReady();
     act(() => map.focus());
     expect(screen.getByText(/Use the arrow keys/).className).toBe("map-instructions");
@@ -136,7 +136,7 @@ describe("map", () => {
   });
 
   it("outlines the keyboard cursor and the selected neighbourhood separately", async () => {
-    visit("/en");
+    visit("/en/map");
     const map = await mapReady();
     act(() => map.focus());
     fireEvent.keyDown(map, { key: "ArrowRight" });
@@ -152,7 +152,7 @@ describe("map", () => {
   });
 
   it("draws the selection as a black outline with a white edge above every fill", async () => {
-    visit("/en");
+    visit("/en/map");
     await mapReady();
     const ids = lastMap()?.layers.map((layer) => layer.id) ?? [];
     for (const fill of ["fill", "no-rate", "borders"]) expect(ids.indexOf("selected-halo")).toBeGreaterThan(ids.indexOf(fill));
@@ -167,7 +167,7 @@ describe("map", () => {
   });
 
   it("keeps the selection outline in the rate view and on hatched neighbourhoods", async () => {
-    visit("/en");
+    visit("/en/map");
     await mapReady();
     fireEvent.click(screen.getByRole("radio", { name: "Per 1,000 residents" }));
     act(() => lastMap()?.handlers.get("click:no-rate")?.({ features: [{ properties: { code: "BU0363AD01" } }] }));
@@ -177,7 +177,7 @@ describe("map", () => {
   });
 
   it("announces when there is nothing in that direction and zooms with + and -", async () => {
-    visit("/en");
+    visit("/en/map");
     const map = await mapReady();
     act(() => map.focus());
     fireEvent.keyDown(map, { key: "ArrowUp" });
@@ -189,7 +189,7 @@ describe("map", () => {
   });
 
   it("opens the panel on click and shows the Dutch labels", async () => {
-    visit("/nl");
+    visit("/nl/kaart");
     await mapReady();
     act(() => lastMap()?.handlers.get("click:no-rate")?.({ features: [{ properties: { code: "BU0363AD01" } }] }));
     const panel = screen.getByRole("region", { name: "Stationsplein e.o." });
@@ -202,7 +202,7 @@ describe("map", () => {
   });
 
   it("lists every neighbourhood in a table, most thefts first", async () => {
-    visit("/en");
+    visit("/en/map");
     await screen.findByRole("application");
     const table = screen.getByRole("table");
     const rows = within(table).getAllByRole("row").slice(1);
@@ -219,29 +219,29 @@ describe("map", () => {
 
 describe("LanguageSwitch", () => {
   it("exposes both languages with accessible names and marks the active one", () => {
-    visit("/en");
+    visit("/en/map");
     const english = screen.getByRole("link", { name: "EN, English" });
     const dutch = screen.getByRole("link", { name: "NL, Nederlands" });
     expect(english.textContent).toBe("EN");
     expect(dutch.textContent).toBe("NL");
     expect(english.getAttribute("aria-current")).toBe("page");
     expect(dutch.getAttribute("aria-current")).toBeNull();
-    expect(dutch.getAttribute("href")).toBe("/nl");
+    expect(dutch.getAttribute("href")).toBe("/nl/kaart");
   });
 
   it("switches language, URL and html lang on click", () => {
-    visit("/en");
+    visit("/en/map");
     fireEvent.click(screen.getByRole("link", { name: "NL, Nederlands" }));
-    expect(window.location.pathname).toBe("/nl");
+    expect(window.location.pathname).toBe("/nl/kaart");
     expect(document.documentElement.lang).toBe("nl");
     expect(screen.getByRole("navigation", { name: "Taal" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "NL, Nederlands" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("follows browser history", () => {
-    visit("/en");
+    visit("/en/map");
     fireEvent.click(screen.getByRole("link", { name: "NL, Nederlands" }));
-    window.history.replaceState(null, "", "/en");
+    window.history.replaceState(null, "", "/en/map");
     fireEvent(window, new PopStateEvent("popstate"));
     expect(screen.getByRole("navigation", { name: "Language" })).toBeTruthy();
     expect(document.documentElement.lang).toBe("en");
