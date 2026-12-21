@@ -21,3 +21,7 @@ pnpm i
 pnpm dev
 pnpm test
 ```
+
+## Data releases
+
+On the 20th of every month the `Data refresh` workflow checks whether CBS table 47022NED changed since the last release. If it did, it runs the pipeline and publishes `fiets.duckdb`, the neighbourhood TopoJSON and a `manifest.json` (table modified date, periods, map year, sizes and sha256) as a GitHub Release tagged `data-YYYY-MM` after the month of the table update. A manual run with `force` publishes anyway. Data: CBS / Politie, CC BY 4.0.
