@@ -26,9 +26,19 @@ export function preferredLocale(languages: readonly string[]): Locale {
   return defaultLocale;
 }
 
+export const pathSegments: Record<string, Record<Locale, string>> = {
+  neighbourhood: { en: "neighbourhood", nl: "buurt" },
+};
+
+export function translateSegment(segment: string, locale: Locale): string {
+  const names = Object.values(pathSegments).find((byLocale) => Object.values(byLocale).includes(segment));
+  return names ? names[locale] : segment;
+}
+
 export function localizedPath(pathname: string, locale: Locale): string {
   const segments = pathname.split("/").filter(Boolean);
   const first = segments[0];
   const rest = first !== undefined && isLocale(first) ? segments.slice(1) : segments;
-  return `/${[locale, ...rest].join("/")}`;
+  const [page, ...params] = rest;
+  return `/${[locale, ...(page === undefined ? [] : [translateSegment(page, locale), ...params])].join("/")}`;
 }

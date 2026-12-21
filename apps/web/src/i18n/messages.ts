@@ -1,4 +1,5 @@
 import type { Trend } from "@fiets/core";
+import type { OrdinalMessage } from "./format.ts";
 import type { Locale } from "./locales.ts";
 
 export interface PluralMessage {
@@ -50,6 +51,41 @@ export interface Messages {
   tableRate: string;
   tableChange: string;
   tableNoRate: string;
+  panelDetails: string;
+  detailDocumentTitle: string;
+  detailNotFoundDocumentTitle: string;
+  detailBack: string;
+  detailLoading: string;
+  detailNotFoundHeading: string;
+  detailNotFound: string;
+  detailDistrict: string;
+  detailLastTwelve: string;
+  detailPrevious: string;
+  detailWindow: string;
+  detailChangeHeading: string;
+  detailRateHeading: string;
+  detailNoRateUnknown: string;
+  detailCityHeading: string;
+  detailShare: string;
+  detailCityRate: string;
+  detailRankHeading: string;
+  detailRank: string;
+  detailRankTied: PluralMessage;
+  ordinal: OrdinalMessage;
+  chartHeading: string;
+  chartLineKey: string;
+  chartLabel: string;
+  chartSummary: string;
+  chartLoading: string;
+  chartLastTwelve: string;
+  chartNotes: string;
+  chartRegistration: string;
+  chartCovid: string;
+  chartShowTable: string;
+  chartHideTable: string;
+  chartTableCaption: string;
+  chartYear: string;
+  chartTotal: string;
 }
 
 const en: Messages = {
@@ -111,6 +147,41 @@ const en: Messages = {
   tableRate: "Per 1,000 residents",
   tableChange: "Change",
   tableNoRate: "Under {count} residents",
+  panelDetails: "See details",
+  detailDocumentTitle: "{name}: bike and moped theft | Waar Is Mijn Fiets?",
+  detailNotFoundDocumentTitle: "Neighbourhood not found | Waar Is Mijn Fiets?",
+  detailBack: "Back to the map",
+  detailLoading: "Loading the neighbourhood…",
+  detailNotFoundHeading: "Neighbourhood not found",
+  detailNotFound: "There is no Amsterdam neighbourhood with the code {code}. Pick one on the map instead.",
+  detailDistrict: "District {code}",
+  detailLastTwelve: "Last 12 months",
+  detailPrevious: "The 12 months before: {count}",
+  detailWindow: "{from} to {to}",
+  detailChangeHeading: "Change",
+  detailRateHeading: "Per 1,000 residents",
+  detailNoRateUnknown: "No rate: the number of residents is unknown",
+  detailCityHeading: "Compared with Amsterdam",
+  detailShare: "{percent} of all {total} thefts in Amsterdam",
+  detailCityRate: "Amsterdam as a whole: {rate} per 1,000 residents",
+  detailRankHeading: "Rank by number of thefts",
+  detailRank: "{rank} of {total} neighbourhoods",
+  detailRankTied: { one: "Same number as {count} other neighbourhood", other: "Same number as {count} other neighbourhoods" },
+  ordinal: { one: "{n}st", two: "{n}nd", few: "{n}rd", other: "{n}th" },
+  chartHeading: "Thefts per month since {month}",
+  chartLineKey: "Thefts per month",
+  chartLabel: "Line chart of bike and moped thefts per month in {name}, {from} to {to}. The summary below and the table give the same figures.",
+  chartSummary: "Most in one month: {peak} in {peakMonth}. Busiest full year: {busyYear}, with {busyTotal}. Quietest full year: {quietYear}, with {quietTotal}.",
+  chartLoading: "Loading the monthly figures…",
+  chartLastTwelve: "Last 12 months",
+  chartNotes: "Notes on the chart",
+  chartRegistration: "July 2018: the police changed how thefts are registered, so figures before and after may not be fully comparable.",
+  chartCovid: "2020 and 2021: fewer thefts during the COVID lockdowns.",
+  chartShowTable: "Show as table",
+  chartHideTable: "Hide table",
+  chartTableCaption: "Bike and moped thefts per month in {name}. The last 12 months are in bold.",
+  chartYear: "Year",
+  chartTotal: "Total",
 };
 
 const nl: Messages = {
@@ -172,6 +243,41 @@ const nl: Messages = {
   tableRate: "Per 1.000 inwoners",
   tableChange: "Verandering",
   tableNoRate: "Minder dan {count} inwoners",
+  panelDetails: "Bekijk details",
+  detailDocumentTitle: "{name}: fiets- en brommerdiefstal | Waar Is Mijn Fiets?",
+  detailNotFoundDocumentTitle: "Buurt niet gevonden | Waar Is Mijn Fiets?",
+  detailBack: "Terug naar de kaart",
+  detailLoading: "Buurt laden…",
+  detailNotFoundHeading: "Buurt niet gevonden",
+  detailNotFound: "Er is geen Amsterdamse buurt met de code {code}. Kies een buurt op de kaart.",
+  detailDistrict: "Wijk {code}",
+  detailLastTwelve: "Afgelopen 12 maanden",
+  detailPrevious: "De 12 maanden ervoor: {count}",
+  detailWindow: "{from} tot en met {to}",
+  detailChangeHeading: "Verandering",
+  detailRateHeading: "Per 1.000 inwoners",
+  detailNoRateUnknown: "Geen cijfer per inwoner: het aantal inwoners is onbekend",
+  detailCityHeading: "Vergeleken met Amsterdam",
+  detailShare: "{percent} van alle {total} diefstallen in Amsterdam",
+  detailCityRate: "Heel Amsterdam: {rate} per 1.000 inwoners",
+  detailRankHeading: "Plaats op aantal diefstallen",
+  detailRank: "{rank} van {total} buurten",
+  detailRankTied: { one: "Evenveel als {count} andere buurt", other: "Evenveel als {count} andere buurten" },
+  ordinal: { one: "{n}e", two: "{n}e", few: "{n}e", other: "{n}e" },
+  chartHeading: "Diefstallen per maand sinds {month}",
+  chartLineKey: "Diefstallen per maand",
+  chartLabel: "Lijngrafiek van fiets- en brommerdiefstallen per maand in {name}, {from} tot en met {to}. De samenvatting hieronder en de tabel geven dezelfde cijfers.",
+  chartSummary: "Meeste in een maand: {peak} in {peakMonth}. Drukste volledige jaar: {busyYear}, met {busyTotal}. Rustigste volledige jaar: {quietYear}, met {quietTotal}.",
+  chartLoading: "Maandcijfers laden…",
+  chartLastTwelve: "Afgelopen 12 maanden",
+  chartNotes: "Toelichting bij de grafiek",
+  chartRegistration: "Juli 2018: de politie veranderde de manier van registreren, dus cijfers van voor en na zijn misschien niet helemaal vergelijkbaar.",
+  chartCovid: "2020 en 2021: minder diefstallen tijdens de coronalockdowns.",
+  chartShowTable: "Toon als tabel",
+  chartHideTable: "Verberg tabel",
+  chartTableCaption: "Fiets- en brommerdiefstallen per maand in {name}. De afgelopen 12 maanden staan vetgedrukt.",
+  chartYear: "Jaar",
+  chartTotal: "Totaal",
 };
 
 export const messages: Record<Locale, Messages> = { en, nl };

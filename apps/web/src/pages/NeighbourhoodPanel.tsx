@@ -1,6 +1,8 @@
 import type { NeighbourhoodSummary } from "@fiets/core";
 import { useEffect, useId, type RefObject } from "react";
 import { useI18n } from "../i18n/context.ts";
+import { neighbourhoodPath } from "../neighbourhoodRoute.ts";
+import { RouteLink } from "../RouteLink.tsx";
 import { changeLabel, rateLabel } from "./labels.ts";
 
 interface Props {
@@ -40,6 +42,10 @@ export function NeighbourhoodPanel({ neighbourhood, onClose, ref: section }: Pro
         <li>{changeLabel(i18n, neighbourhood.change)}</li>
         <li className="muted">{neighbourhood.residents === null ? t("residentsUnknown") : plural("residents", neighbourhood.residents)}</li>
       </ul>
+      <RouteLink className="panel-link" href={neighbourhoodPath(i18n.locale, neighbourhood.code)}>
+        {t("panelDetails")}
+        <span aria-hidden="true"> →</span>
+      </RouteLink>
     </section>
   );
 }
