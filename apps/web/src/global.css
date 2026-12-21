@@ -1,12 +1,81 @@
 :root {
+  --color-ink: #111111;
+  --color-paper: #ffffff;
+  --color-orange: #ff7a00;
+  --color-muted: #4d4d4d;
   font-family: "Roboto Variable", system-ui, sans-serif;
   line-height: 1.5;
+  color: var(--color-ink);
+  background: var(--color-paper);
 }
 
 body {
   margin: 0;
 }
 
+:focus-visible {
+  outline: 3px solid var(--color-orange);
+  outline-offset: 2px;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 1.5rem;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border-bottom: 4px solid var(--color-orange);
+}
+
+.site-name {
+  font-weight: 700;
+}
+
+.language-switch ul {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.language-switch a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 4px;
+  color: var(--color-paper);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.language-switch a:hover {
+  text-decoration: underline;
+}
+
+.language-switch a[aria-current="page"] {
+  background: var(--color-orange);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.language-switch a:focus-visible {
+  outline-color: var(--color-paper);
+}
+
 main {
+  max-width: 48rem;
   padding: 1.5rem;
+}
+
+h1 {
+  margin-top: 0;
+}
+
+.muted {
+  color: var(--color-muted);
 }
