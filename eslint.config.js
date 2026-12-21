@@ -29,4 +29,8 @@ export default tseslint.config(
       "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["application"], tags: [] }],
     },
   },
+  {
+    files: ["apps/web/src/chart/TrendChart.tsx"],
+    rules: { "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["region"], tags: [] }] },
+  },
 );

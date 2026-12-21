@@ -55,3 +55,15 @@ export function formatDate(locale: Locale, isoDate: string): string {
     Date.UTC(year, month - 1, day),
   );
 }
+
+export type OrdinalMessage = Record<"one" | "two" | "few" | "other", string>;
+
+export function formatOrdinal(locale: Locale, message: OrdinalMessage, value: number): string {
+  const category = new Intl.PluralRules(intlLocales[locale], { type: "ordinal" }).select(value);
+  const template = category === "one" || category === "two" || category === "few" ? message[category] : message.other;
+  return template.replace("{n}", formatInteger(locale, value));
+}
+
+export function formatShortMonth(locale: Locale, month: number): string {
+  return new Intl.DateTimeFormat(intlLocales[locale], { month: "short", timeZone: "UTC" }).format(monthDate(2000, month));
+}

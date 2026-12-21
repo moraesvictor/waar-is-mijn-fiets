@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, type ReactNode } from "react";
 import { I18nContext, type I18n } from "./context.ts";
 import { fill, formatDate, formatDecimal, formatInteger, formatMonth, formatMonthYear, formatPercent, formatPlural } from "./format.ts";
 import type { Locale } from "./locales.ts";
@@ -22,7 +22,7 @@ export function I18nProvider({ locale, children }: { locale: Locale; children: R
     };
   }, [locale]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.lang = locale;
     document.title = value.t("siteTitle");
     document.querySelector('meta[name="description"]')?.setAttribute("content", value.t("siteDescription"));

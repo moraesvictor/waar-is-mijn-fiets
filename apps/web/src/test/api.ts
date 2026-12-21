@@ -1,4 +1,4 @@
-import type { NeighbourhoodsResponse, SummaryResponse } from "@fiets/core";
+import { periodRange, type NeighbourhoodsResponse, type SeriesResponse, type SummaryResponse } from "@fiets/core";
 import { vi } from "vitest";
 import { GRID, topologyOf } from "./geometry.ts";
 
@@ -34,6 +34,16 @@ export const routes: Record<string, unknown> = {
   "/api/neighbourhoods": neighbourhoods,
   "/api/map": topologyOf(GRID),
 };
+
+export const series: SeriesResponse = {
+  code: "BU0363AA01",
+  name: "Planciusbuurt-Noord",
+  from: "2012MM01",
+  to: "2026MM11",
+  months: periodRange("2012MM01", "2026MM11").map((period, index) => ({ period, thefts: period === "2018MM10" ? 25 : period.startsWith("2020") ? 1 : (index % 4) + 2 })),
+};
+
+routes["/api/neighbourhoods/BU0363AA01/series"] = series;
 
 export function stubApi(fail: (url: string) => boolean = () => false) {
   const fetch = vi.fn(async (url: string) => {

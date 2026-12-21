@@ -4,10 +4,13 @@ import { useI18n } from "./i18n/context.ts";
 import { localeFromPath, localizedPath, preferredLocale } from "./i18n/locales.ts";
 import { LanguageSwitch } from "./LanguageSwitch.tsx";
 import { MapPage } from "./pages/MapPage.tsx";
+import { NeighbourhoodPage } from "./pages/NeighbourhoodPage.tsx";
+import { neighbourhoodCodeFromPath } from "./neighbourhoodRoute.ts";
 import { navigate, usePathname } from "./router.ts";
 
 function Page() {
   const { t } = useI18n();
+  const neighbourhoodCode = neighbourhoodCodeFromPath(usePathname());
   return (
     <>
       <header className="site-header">
@@ -15,7 +18,7 @@ function Page() {
         <LanguageSwitch />
       </header>
       <main>
-        <MapPage />
+        {neighbourhoodCode === null ? <MapPage /> : <NeighbourhoodPage code={neighbourhoodCode} />}
       </main>
     </>
   );
@@ -27,7 +30,8 @@ export function App() {
   const locale = routeLocale ?? preferredLocale(navigator.languages);
 
   useLayoutEffect(() => {
-    if (!routeLocale) navigate(localizedPath(pathname, locale), { replace: true });
+    const canonical = localizedPath(pathname, locale);
+    if (!routeLocale || (neighbourhoodCodeFromPath(pathname) !== null && canonical !== pathname)) navigate(canonical, { replace: true });
   }, [routeLocale, pathname, locale]);
 
   return (
