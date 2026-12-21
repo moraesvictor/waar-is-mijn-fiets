@@ -1,23 +1,14 @@
 import { isAmsterdamNeighbourhoodCode, parsePeriod, RATE_MIN_RESIDENTS, type NeighbourhoodsResponse, type SeriesResponse, type SummaryResponse } from "@fiets/core";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { useResource } from "../api.ts";
+import { useDocumentTitle } from "../documentTitle.ts";
 import { TrendChart } from "../chart/TrendChart.tsx";
 import { useI18n, type I18n } from "../i18n/context.ts";
 import { formatOrdinal } from "../i18n/format.ts";
-import { followedLink, RouteLink } from "../RouteLink.tsx";
+import { Link } from "../Link.tsx";
+import { routePath } from "../router.ts";
 import { cityRate, rankByCount, shareOfCity, windowDates } from "./detail.ts";
 import { changeLabel } from "./labels.ts";
-
-function useDocumentTitle(title: string) {
-  const { t } = useI18n();
-  const siteTitle = t("siteTitle");
-  useEffect(() => {
-    document.title = title;
-    return () => {
-      document.title = siteTitle;
-    };
-  }, [title, siteTitle]);
-}
 
 function rangeLabel(i18n: I18n, from: string, to: string): string {
   const dates = windowDates(from, to);
@@ -26,19 +17,15 @@ function rangeLabel(i18n: I18n, from: string, to: string): string {
 
 function DetailFrame({ heading, children }: { heading: string; children?: ReactNode }) {
   const { t, locale } = useI18n();
-  const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (followedLink()) title.current?.focus();
-  }, []);
   return (
     <article className="detail">
       <p className="detail-back">
-        <RouteLink href={`/${locale}`}>
+        <Link href={routePath(locale, "map")}>
           <span aria-hidden="true">← </span>
           {t("detailBack")}
-        </RouteLink>
+        </Link>
       </p>
-      <h1 ref={title} tabIndex={-1}>
+      <h1 tabIndex={-1}>
         {heading}
       </h1>
       {children}
@@ -73,7 +60,7 @@ function Detail({ code }: { code: string }) {
   const [list, retryList] = useResource<NeighbourhoodsResponse>("/api/neighbourhoods");
   const [series, retrySeries] = useResource<SeriesResponse>(`/api/neighbourhoods/${code}/series`);
   const neighbourhood = list.status === "ready" ? list.data.neighbourhoods.find((n) => n.code === code) : undefined;
-  useDocumentTitle(neighbourhood ? t("detailDocumentTitle", { name: neighbourhood.name }) : t("siteTitle"));
+  useDocumentTitle(neighbourhood ? t("detailDocumentTitle", { name: neighbourhood.name }) : null);
   const chartHeading = useId();
 
   if (list.status === "ready" && !neighbourhood) return <NotFound code={code} />;
@@ -116,7 +103,7 @@ function Detail({ code }: { code: string }) {
   return (
     <DetailFrame heading={neighbourhood.name}>
       <p className="detail-meta">
-        {t("detailDistrict", { code: neighbourhood.district })}
+        {t("detailDistrict", { district: neighbourhood.districtName ?? neighbourhood.district })}
         <span aria-hidden="true"> · </span>
         <span>{neighbourhood.residents === null ? t("residentsUnknown") : plural("residents", neighbourhood.residents)}</span>
       </p>

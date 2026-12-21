@@ -7,6 +7,77 @@ export interface PluralMessage {
   other: string;
 }
 
+export interface PagesMessages {
+  navLabel: string;
+  navMap: string;
+  navRanking: string;
+  navAbout: string;
+  footer: string;
+  footerAbout: string;
+  rankingTitle: string;
+  rankingHeading: string;
+  rankingIntro: string;
+  rankingLast: string;
+  rankingPrevious: string;
+  rankingSearch: string;
+  rankingAll: string;
+  rankingMatches: string;
+  rankingNone: string;
+  rankingCaption: string;
+  rankingAscending: string;
+  rankingDescending: string;
+  rankingRank: string;
+  rankingNeighbourhood: string;
+  rankingDistrict: string;
+  rankingLastColumn: string;
+  rankingPreviousColumn: string;
+  rankingChange: string;
+  rankingRate: string;
+  rankingResidents: string;
+  rankingNoRateSmall: string;
+  rankingNoRateUnknown: string;
+  rankingUnknown: string;
+  rankingRules: string;
+  rankingRulesLink: string;
+  rankingMapLink: string;
+  aboutTitle: string;
+  aboutIntro: string;
+  aboutUpdated: string;
+  aboutUpdatedLoading: string;
+  aboutUpdatedError: string;
+  aboutSourceHeading: string;
+  aboutSource: string;
+  aboutSourceTable: string;
+  aboutSourceFeed: string;
+  aboutLicenceHeading: string;
+  aboutLicence: string;
+  aboutLicenceLink: string;
+  aboutCategoryHeading: string;
+  aboutCategory: string;
+  aboutCategoryLink: string;
+  aboutLevelHeading: string;
+  aboutLevel: string;
+  aboutReportedHeading: string;
+  aboutReported: string;
+  aboutReportedLink: string;
+  aboutBoundariesHeading: string;
+  aboutBoundaries: string;
+  aboutBreaksHeading: string;
+  aboutRegistration: string;
+  aboutCovid: string;
+  aboutRulesHeading: string;
+  aboutRate: string;
+  aboutChange: string;
+  aboutMapHeading: string;
+  aboutMap: string;
+  aboutMapPdok: string;
+  aboutMapOpenFreeMap: string;
+  aboutMapOsm: string;
+  aboutCodeHeading: string;
+  aboutCode: string;
+  aboutCodeLink: string;
+}
+
 export interface Messages {
   siteTitle: string;
   siteDescription: string;
@@ -86,6 +157,7 @@ export interface Messages {
   chartTableCaption: string;
   chartYear: string;
   chartTotal: string;
+  pages: PagesMessages;
 }
 
 const en: Messages = {
@@ -148,13 +220,13 @@ const en: Messages = {
   tableChange: "Change",
   tableNoRate: "Under {count} residents",
   panelDetails: "See details",
-  detailDocumentTitle: "{name}: bike and moped theft | Waar Is Mijn Fiets?",
-  detailNotFoundDocumentTitle: "Neighbourhood not found | Waar Is Mijn Fiets?",
+  detailDocumentTitle: "{name}: bike and moped theft",
+  detailNotFoundDocumentTitle: "Neighbourhood not found",
   detailBack: "Back to the map",
   detailLoading: "Loading the neighbourhood…",
   detailNotFoundHeading: "Neighbourhood not found",
   detailNotFound: "There is no Amsterdam neighbourhood with the code {code}. Pick one on the map instead.",
-  detailDistrict: "District {code}",
+  detailDistrict: "District {district}",
   detailLastTwelve: "Last 12 months",
   detailPrevious: "The 12 months before: {count}",
   detailWindow: "{from} to {to}",
@@ -182,6 +254,76 @@ const en: Messages = {
   chartTableCaption: "Bike and moped thefts per month in {name}. The last 12 months are in bold.",
   chartYear: "Year",
   chartTotal: "Total",
+  pages: {
+    navLabel: "Main",
+    navMap: "Map",
+    navRanking: "Ranking",
+    navAbout: "About",
+    footer: "Data: CBS / Politie, table 47022NED, licence CC BY 4.0.",
+    footerAbout: "About the data",
+    rankingTitle: "Ranking",
+    rankingHeading: "Bike and moped theft ranking by neighbourhood",
+    rankingIntro: "All {count} neighbourhoods in Amsterdam. Choose a column heading to sort.",
+    rankingLast: "Last 12 months: {from} to {to}",
+    rankingPrevious: "Previous 12 months: {from} to {to}",
+    rankingSearch: "Search by neighbourhood or district",
+    rankingAll: "Showing all {count} neighbourhoods.",
+    rankingMatches: "{shown} of {total} neighbourhoods match “{query}”.",
+    rankingNone: "No neighbourhood or district matches “{query}”.",
+    rankingCaption: "Bike and moped thefts per neighbourhood, sorted by {column}, {direction}. Rank is by thefts in the last 12 months.",
+    rankingAscending: "ascending",
+    rankingDescending: "descending",
+    rankingRank: "Rank",
+    rankingNeighbourhood: "Neighbourhood",
+    rankingDistrict: "District",
+    rankingLastColumn: "Last 12 months",
+    rankingPreviousColumn: "Previous 12 months",
+    rankingChange: "Change",
+    rankingRate: "Per 1,000 residents",
+    rankingResidents: "Residents",
+    rankingNoRateSmall: "Not shown: under {count} residents",
+    rankingNoRateUnknown: "Not shown: residents unknown",
+    rankingUnknown: "Unknown",
+    rankingRules: "A change is only labelled when both periods have at least {count} thefts, and a change under {threshold} is shown as stable. The rate per 1,000 residents is not shown under {residents} residents.",
+    rankingRulesLink: "Read more about the data",
+    rankingMapLink: "See full ranking",
+    aboutTitle: "About the data",
+    aboutIntro: "This site shows how many bike and moped thefts the police registered in each Amsterdam neighbourhood. This page explains where the figures come from and what they can and cannot tell you.",
+    aboutUpdated: "Last update of the source table: {date}. Monthly figures from {from} to {to}.",
+    aboutUpdatedLoading: "Loading the date of the last update…",
+    aboutUpdatedError: "The date of the last update could not be loaded.",
+    aboutSourceHeading: "Source",
+    aboutSource: "The figures come from table 47022NED, “Geregistreerde misdrijven; soort misdrijf, wijk, buurt”, with monthly figures from the Dutch police (Politie), published as open data by CBS (Statistics Netherlands). The table is updated every month.",
+    aboutSourceTable: "Table 47022NED on the police open data portal",
+    aboutSourceFeed: "The CBS open data feed this site reads",
+    aboutLicenceHeading: "Licence",
+    aboutLicence: "The data is published under the Creative Commons Attribution 4.0 licence (CC BY 4.0). You may reuse it if you credit the source: CBS / Politie.",
+    aboutLicenceLink: "CC BY 4.0 licence",
+    aboutCategoryHeading: "What counts as bike and moped theft",
+    aboutCategory: "The police category 1.2.3, “Diefstal van brom-, snor-, fietsen”, covers the theft of bicycles, mopeds and light mopeds (fiets, bromfiets and snorfiets), including theft with violence. Attempted thefts are counted too. This site calls it bike and moped theft.",
+    aboutCategoryLink: "Police definitions of the categories (in Dutch)",
+    aboutLevelHeading: "Neighbourhoods, never addresses",
+    aboutLevel: "The figures are published per neighbourhood (buurt) and per month. The data has no addresses, streets or exact places, and this site does not try to add them.",
+    aboutReportedHeading: "Only reported thefts",
+    aboutReported: "Only thefts that were reported to the police or registered by them are counted. Many bike thefts are never reported, so the real number is higher. How often people report a theft can also differ between neighbourhoods and over time. CBS asks people about crime they experienced, reported or not, in its Veiligheidsmonitor survey.",
+    aboutReportedLink: "CBS Veiligheidsmonitor (in Dutch)",
+    aboutBoundariesHeading: "Neighbourhood boundaries",
+    aboutBoundaries: "Neighbourhood boundaries change over the years. CBS remaps the older years to today’s neighbourhood division, so every year is shown on the same neighbourhoods. The figures are also corrected afterwards, so they can differ a little from earlier publications.",
+    aboutBreaksHeading: "Breaks in the series",
+    aboutRegistration: "Since July 2018 the police can no longer record several linked offences in one registration. Before that, only the most serious offence was counted. According to CBS, the effect on the total number of offences is small: about 1% more in 2018.",
+    aboutCovid: "In 2020 and especially 2021, during the COVID-19 measures, fewer bike and moped thefts were registered. Keep that dip in mind when you compare those years with others.",
+    aboutRulesHeading: "How the figures are shown",
+    aboutRate: "The rate per 1,000 residents is not shown for neighbourhoods with fewer than {count} residents. In parks, stations and business areas a handful of thefts would give a misleading rate.",
+    aboutChange: "The change compares the last 12 months with the 12 months before. It is only labelled when both periods have at least {count} thefts, and a change smaller than {threshold} is shown as stable.",
+    aboutMapHeading: "Map",
+    aboutMap: "The neighbourhood shapes come from CBS Wijken en Buurten 2025, published by PDOK. The basemap is OpenFreeMap, with map data from OpenStreetMap contributors.",
+    aboutMapPdok: "CBS Wijken en Buurten on PDOK",
+    aboutMapOpenFreeMap: "OpenFreeMap",
+    aboutMapOsm: "OpenStreetMap copyright and licence",
+    aboutCodeHeading: "Open source",
+    aboutCode: "The code of this site is open source. You can read it, report a problem or suggest a change.",
+    aboutCodeLink: "Source code on GitHub",
+  },
 };
 
 const nl: Messages = {
@@ -244,13 +386,13 @@ const nl: Messages = {
   tableChange: "Verandering",
   tableNoRate: "Minder dan {count} inwoners",
   panelDetails: "Bekijk details",
-  detailDocumentTitle: "{name}: fiets- en brommerdiefstal | Waar Is Mijn Fiets?",
-  detailNotFoundDocumentTitle: "Buurt niet gevonden | Waar Is Mijn Fiets?",
+  detailDocumentTitle: "{name}: fiets- en brommerdiefstal",
+  detailNotFoundDocumentTitle: "Buurt niet gevonden",
   detailBack: "Terug naar de kaart",
   detailLoading: "Buurt laden…",
   detailNotFoundHeading: "Buurt niet gevonden",
   detailNotFound: "Er is geen Amsterdamse buurt met de code {code}. Kies een buurt op de kaart.",
-  detailDistrict: "Wijk {code}",
+  detailDistrict: "Wijk {district}",
   detailLastTwelve: "Afgelopen 12 maanden",
   detailPrevious: "De 12 maanden ervoor: {count}",
   detailWindow: "{from} tot en met {to}",
@@ -278,6 +420,76 @@ const nl: Messages = {
   chartTableCaption: "Fiets- en brommerdiefstallen per maand in {name}. De afgelopen 12 maanden staan vetgedrukt.",
   chartYear: "Jaar",
   chartTotal: "Totaal",
+  pages: {
+    navLabel: "Hoofdmenu",
+    navMap: "Kaart",
+    navRanking: "Ranglijst",
+    navAbout: "Over",
+    footer: "Data: CBS / Politie, tabel 47022NED, licentie CC BY 4.0.",
+    footerAbout: "Over de data",
+    rankingTitle: "Ranglijst",
+    rankingHeading: "Ranglijst van fiets- en brommerdiefstal per buurt",
+    rankingIntro: "Alle {count} buurten van Amsterdam. Kies een kolomkop om te sorteren.",
+    rankingLast: "Afgelopen 12 maanden: {from} tot en met {to}",
+    rankingPrevious: "12 maanden daarvoor: {from} tot en met {to}",
+    rankingSearch: "Zoek op buurt of wijk",
+    rankingAll: "Alle {count} buurten worden getoond.",
+    rankingMatches: "{shown} van de {total} buurten passen bij “{query}”.",
+    rankingNone: "Geen buurt of wijk past bij “{query}”.",
+    rankingCaption: "Fiets- en brommerdiefstallen per buurt, gesorteerd op {column}, {direction}. De positie gaat uit van het aantal diefstallen in de afgelopen 12 maanden.",
+    rankingAscending: "oplopend",
+    rankingDescending: "aflopend",
+    rankingRank: "Positie",
+    rankingNeighbourhood: "Buurt",
+    rankingDistrict: "Wijk",
+    rankingLastColumn: "Afgelopen 12 maanden",
+    rankingPreviousColumn: "12 maanden daarvoor",
+    rankingChange: "Verandering",
+    rankingRate: "Per 1.000 inwoners",
+    rankingResidents: "Inwoners",
+    rankingNoRateSmall: "Niet getoond: minder dan {count} inwoners",
+    rankingNoRateUnknown: "Niet getoond: aantal inwoners onbekend",
+    rankingUnknown: "Onbekend",
+    rankingRules: "Een verandering krijgt alleen een label als beide periodes minstens {count} diefstallen hebben, en minder dan {threshold} verschil heet stabiel. Het cijfer per 1.000 inwoners staat er niet bij onder {residents} inwoners.",
+    rankingRulesLink: "Lees meer over de data",
+    rankingMapLink: "Bekijk de hele ranglijst",
+    aboutTitle: "Over de data",
+    aboutIntro: "Deze site laat zien hoeveel fiets- en brommerdiefstallen de politie in elke Amsterdamse buurt heeft geregistreerd. Op deze pagina lees je waar de cijfers vandaan komen en wat ze wel en niet zeggen.",
+    aboutUpdated: "Laatste update van de brontabel: {date}. Maandcijfers van {from} tot en met {to}.",
+    aboutUpdatedLoading: "Datum van de laatste update laden…",
+    aboutUpdatedError: "De datum van de laatste update kon niet worden geladen.",
+    aboutSourceHeading: "Bron",
+    aboutSource: "De cijfers komen uit tabel 47022NED, “Geregistreerde misdrijven; soort misdrijf, wijk, buurt”, met maandcijfers van de politie, als open data gepubliceerd door het CBS. De tabel wordt elke maand bijgewerkt.",
+    aboutSourceTable: "Tabel 47022NED op het dataportaal van de politie",
+    aboutSourceFeed: "De open data feed van het CBS die deze site leest",
+    aboutLicenceHeading: "Licentie",
+    aboutLicence: "De data valt onder de licentie Creative Commons Naamsvermelding 4.0 (CC BY 4.0). Je mag de data hergebruiken als je de bron vermeldt: CBS / Politie.",
+    aboutLicenceLink: "Licentie CC BY 4.0",
+    aboutCategoryHeading: "Wat telt als fiets- en brommerdiefstal",
+    aboutCategory: "De politiecategorie 1.2.3, “Diefstal van brom-, snor-, fietsen”, omvat diefstal van fietsen, bromfietsen en snorfietsen, ook diefstal met geweld. Pogingen tellen ook mee. Op deze site heet dat fiets- en brommerdiefstal.",
+    aboutCategoryLink: "Definities van de politie",
+    aboutLevelHeading: "Buurten, nooit adressen",
+    aboutLevel: "De cijfers worden per buurt en per maand gepubliceerd. In de data staan geen adressen, straten of precieze plekken, en deze site probeert die ook niet toe te voegen.",
+    aboutReportedHeading: "Alleen gemelde diefstallen",
+    aboutReported: "Alleen diefstallen die bij de politie zijn gemeld of door de politie zijn geregistreerd tellen mee. Veel fietsdiefstallen worden nooit gemeld, dus het echte aantal is hoger. Hoe vaak mensen aangifte doen kan ook per buurt en door de jaren heen verschillen. Het CBS vraagt mensen in de Veiligheidsmonitor naar criminaliteit die ze hebben meegemaakt, gemeld of niet.",
+    aboutReportedLink: "CBS Veiligheidsmonitor",
+    aboutBoundariesHeading: "Buurtgrenzen",
+    aboutBoundaries: "Buurtgrenzen veranderen door de jaren heen. Het CBS rekent oudere jaren om naar de buurtindeling van nu, zodat elk jaar op dezelfde buurten staat. De cijfers worden ook achteraf bijgewerkt en kunnen dus iets afwijken van eerdere publicaties.",
+    aboutBreaksHeading: "Breuken in de reeks",
+    aboutRegistration: "Sinds juli 2018 kan de politie meerdere samenhangende delicten niet meer in één registratie vastleggen. Daarvoor werd alleen het zwaarste delict geteld. Volgens het CBS is het effect op het totale aantal misdrijven klein: ongeveer 1% meer in 2018.",
+    aboutCovid: "In 2020 en vooral 2021, tijdens de coronamaatregelen, werden minder fiets- en brommerdiefstallen geregistreerd. Houd rekening met die dip als je die jaren met andere jaren vergelijkt.",
+    aboutRulesHeading: "Hoe de cijfers worden getoond",
+    aboutRate: "Het cijfer per 1.000 inwoners staat er niet bij voor buurten met minder dan {count} inwoners. In parken, stations en kantoorgebieden geeft een handvol diefstallen al een misleidend cijfer.",
+    aboutChange: "De verandering vergelijkt de afgelopen 12 maanden met de 12 maanden daarvoor. Die krijgt alleen een label als beide periodes minstens {count} diefstallen hebben, en minder dan {threshold} verschil heet stabiel.",
+    aboutMapHeading: "Kaart",
+    aboutMap: "De buurtgrenzen komen uit CBS Wijken en Buurten 2025, gepubliceerd door PDOK. De achtergrondkaart is van OpenFreeMap, met kaartdata van de bijdragers aan OpenStreetMap.",
+    aboutMapPdok: "CBS Wijken en Buurten bij PDOK",
+    aboutMapOpenFreeMap: "OpenFreeMap",
+    aboutMapOsm: "Copyright en licentie van OpenStreetMap",
+    aboutCodeHeading: "Open source",
+    aboutCode: "De code van deze site is open source. Je kunt hem lezen, een probleem melden of een verandering voorstellen.",
+    aboutCodeLink: "Broncode op GitHub",
+  },
 };
 
 export const messages: Record<Locale, Messages> = { en, nl };

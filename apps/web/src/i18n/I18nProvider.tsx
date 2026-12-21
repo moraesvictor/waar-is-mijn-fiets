@@ -24,7 +24,6 @@ export function I18nProvider({ locale, children }: { locale: Locale; children: R
 
   useLayoutEffect(() => {
     document.documentElement.lang = locale;
-    document.title = value.t("siteTitle");
     document.querySelector('meta[name="description"]')?.setAttribute("content", value.t("siteDescription"));
   }, [locale, value]);
 
