@@ -10,6 +10,13 @@ export interface SortState {
 
 export const defaultSort: SortState = { key: "last", direction: "descending" };
 
+export const sortPresets: { label: "rankingPresetThefts" | "rankingPresetRate" | "rankingPresetRise" | "rankingPresetDrop"; sort: SortState }[] = [
+  { label: "rankingPresetThefts", sort: defaultSort },
+  { label: "rankingPresetRate", sort: { key: "rate", direction: "descending" } },
+  { label: "rankingPresetRise", sort: { key: "change", direction: "descending" } },
+  { label: "rankingPresetDrop", sort: { key: "change", direction: "ascending" } },
+];
+
 export function districtLabel(n: NeighbourhoodSummary): string {
   return n.districtName ?? n.district;
 }

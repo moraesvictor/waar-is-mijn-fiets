@@ -40,6 +40,14 @@ export interface PagesMessages {
   rankingRules: string;
   rankingRulesLink: string;
   rankingMapLink: string;
+  rankingSearchClear: string;
+  rankingSearchPlaceholder: string;
+  rankingPresets: string;
+  rankingPresetThefts: string;
+  rankingPresetRate: string;
+  rankingPresetRise: string;
+  rankingPresetDrop: string;
+  rankingSeeOnMap: string;
   aboutTitle: string;
   aboutIntro: string;
   aboutUpdated: string;
@@ -153,10 +161,8 @@ export interface Messages {
   detailRateHeading: string;
   detailNoRateUnknown: string;
   detailCityHeading: string;
-  detailShare: string;
   detailCityRate: string;
   detailRankHeading: string;
-  detailRank: string;
   detailRankTied: PluralMessage;
   ordinal: OrdinalMessage;
   chartHeading: string;
@@ -173,6 +179,12 @@ export interface Messages {
   chartTableCaption: string;
   chartYear: string;
   chartTotal: string;
+  detailChangeCaption: string;
+  detailStableCaption: string;
+  detailShareOf: string;
+  detailRankOf: string;
+  detailSeeOnMap: string;
+  detailActions: string;
   pages: PagesMessages;
 }
 
@@ -261,10 +273,8 @@ const en: Messages = {
   detailRateHeading: "Per 1,000 residents",
   detailNoRateUnknown: "No rate: the number of residents is unknown",
   detailCityHeading: "Compared with Amsterdam",
-  detailShare: "{percent} of all {total} thefts in Amsterdam",
   detailCityRate: "Amsterdam as a whole: {rate} per 1,000 residents",
   detailRankHeading: "Rank by number of thefts",
-  detailRank: "{rank} of {total} neighbourhoods",
   detailRankTied: { one: "Same number as {count} other neighbourhood", other: "Same number as {count} other neighbourhoods" },
   ordinal: { one: "{n}st", two: "{n}nd", few: "{n}rd", other: "{n}th" },
   chartHeading: "Thefts per month since {month}",
@@ -281,6 +291,12 @@ const en: Messages = {
   chartTableCaption: "Bike and moped thefts per month in {name}. The last 12 months are in bold.",
   chartYear: "Year",
   chartTotal: "Total",
+  detailChangeCaption: "compared with the 12 months before",
+  detailStableCaption: "Less than {threshold} change on the 12 months before",
+  detailShareOf: "of all {total} thefts in Amsterdam",
+  detailRankOf: "of {total} neighbourhoods",
+  detailSeeOnMap: "See on the map",
+  detailActions: "Actions",
   pages: {
     navLabel: "Main",
     navMap: "Map",
@@ -290,7 +306,7 @@ const en: Messages = {
     footerAbout: "About the data",
     rankingTitle: "Ranking",
     rankingHeading: "Bike and moped theft ranking by neighbourhood",
-    rankingIntro: "All {count} neighbourhoods in Amsterdam. Choose a column heading to sort.",
+    rankingIntro: "All {count} neighbourhoods in Amsterdam. Use a quick sort or choose a column heading.",
     rankingLast: "Last 12 months: {from} to {to}",
     rankingPrevious: "Previous 12 months: {from} to {to}",
     rankingSearch: "Search by neighbourhood or district",
@@ -314,6 +330,14 @@ const en: Messages = {
     rankingRules: "A change is only labelled when both periods have at least {count} thefts, and a change under {threshold} is shown as stable. The rate per 1,000 residents is not shown under {residents} residents.",
     rankingRulesLink: "Read more about the data",
     rankingMapLink: "See full ranking",
+    rankingSearchClear: "Clear search",
+    rankingSearchPlaceholder: "For example Jordaan or De Pijp",
+    rankingPresets: "Quick sort",
+    rankingPresetThefts: "Most thefts",
+    rankingPresetRate: "Highest per 1,000 residents",
+    rankingPresetRise: "Biggest rise",
+    rankingPresetDrop: "Biggest drop",
+    rankingSeeOnMap: "See on the map",
     aboutTitle: "About the data",
     aboutIntro: "This site shows how many bike and moped thefts the police registered in each Amsterdam neighbourhood. This page explains where the figures come from and what they can and cannot tell you.",
     aboutUpdated: "Last update of the source table: {date}. Monthly figures from {from} to {to}.",
@@ -438,10 +462,8 @@ const nl: Messages = {
   detailRateHeading: "Per 1.000 inwoners",
   detailNoRateUnknown: "Geen cijfer per inwoner: het aantal inwoners is onbekend",
   detailCityHeading: "Vergeleken met Amsterdam",
-  detailShare: "{percent} van alle {total} diefstallen in Amsterdam",
   detailCityRate: "Heel Amsterdam: {rate} per 1.000 inwoners",
   detailRankHeading: "Plaats op aantal diefstallen",
-  detailRank: "{rank} van {total} buurten",
   detailRankTied: { one: "Evenveel als {count} andere buurt", other: "Evenveel als {count} andere buurten" },
   ordinal: { one: "{n}e", two: "{n}e", few: "{n}e", other: "{n}e" },
   chartHeading: "Diefstallen per maand sinds {month}",
@@ -458,6 +480,12 @@ const nl: Messages = {
   chartTableCaption: "Fiets- en brommerdiefstallen per maand in {name}. De afgelopen 12 maanden staan vetgedrukt.",
   chartYear: "Jaar",
   chartTotal: "Totaal",
+  detailChangeCaption: "vergeleken met de 12 maanden ervoor",
+  detailStableCaption: "Minder dan {threshold} verschil met de 12 maanden ervoor",
+  detailShareOf: "van alle {total} diefstallen in Amsterdam",
+  detailRankOf: "van {total} buurten",
+  detailSeeOnMap: "Bekijk op de kaart",
+  detailActions: "Acties",
   pages: {
     navLabel: "Hoofdmenu",
     navMap: "Kaart",
@@ -467,7 +495,7 @@ const nl: Messages = {
     footerAbout: "Over de data",
     rankingTitle: "Ranglijst",
     rankingHeading: "Ranglijst van fiets- en brommerdiefstal per buurt",
-    rankingIntro: "Alle {count} buurten van Amsterdam. Kies een kolomkop om te sorteren.",
+    rankingIntro: "Alle {count} buurten van Amsterdam. Sorteer snel met de knoppen of kies een kolomkop.",
     rankingLast: "Afgelopen 12 maanden: {from} tot en met {to}",
     rankingPrevious: "12 maanden daarvoor: {from} tot en met {to}",
     rankingSearch: "Zoek op buurt of wijk",
@@ -491,6 +519,14 @@ const nl: Messages = {
     rankingRules: "Een verandering krijgt alleen een label als beide periodes minstens {count} diefstallen hebben, en minder dan {threshold} verschil heet stabiel. Het cijfer per 1.000 inwoners staat er niet bij onder {residents} inwoners.",
     rankingRulesLink: "Lees meer over de data",
     rankingMapLink: "Bekijk de hele ranglijst",
+    rankingSearchClear: "Zoekopdracht wissen",
+    rankingSearchPlaceholder: "Bijvoorbeeld Jordaan of De Pijp",
+    rankingPresets: "Snel sorteren",
+    rankingPresetThefts: "Meeste diefstallen",
+    rankingPresetRate: "Hoogste per 1.000 inwoners",
+    rankingPresetRise: "Grootste stijging",
+    rankingPresetDrop: "Grootste daling",
+    rankingSeeOnMap: "Bekijk op de kaart",
     aboutTitle: "Over de data",
     aboutIntro: "Deze site laat zien hoeveel fiets- en brommerdiefstallen de politie in elke Amsterdamse buurt heeft geregistreerd. Op deze pagina lees je waar de cijfers vandaan komen en wat ze wel en niet zeggen.",
     aboutUpdated: "Laatste update van de brontabel: {date}. Maandcijfers van {from} tot en met {to}.",

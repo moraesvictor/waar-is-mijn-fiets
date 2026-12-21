@@ -2,6 +2,7 @@ import { parsePeriod, type MonthlyCount } from "@fiets/core";
 import { useId, useMemo, useRef, useState } from "react";
 import { useI18n, type I18n } from "../i18n/context.ts";
 import { formatShortMonth } from "../i18n/format.ts";
+import { Icon } from "../icons/Icon.tsx";
 import { labelEvery, niceTicks, trendFacts, yearlyRows } from "./trend.ts";
 import { useWidth } from "./useWidth.ts";
 
@@ -83,8 +84,8 @@ export function TrendChart({ name, months, lastFrom }: Props) {
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={t("chartLabel", { name, from: monthLabel(i18n, first), to: monthLabel(i18n, last) })}>
           <defs>
             <pattern id={pattern} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-              <rect width="6" height="6" fill="#ffffff" />
-              <rect width="2" height="6" fill="#e4e4e4" />
+              <rect className="trend-hatch-paper" width="6" height="6" />
+              <rect className="trend-hatch-line" width="2" height="6" />
             </pattern>
           </defs>
           {covidStart !== -1 && <rect x={edge(covidStart)} y={MARGIN.top} width={edge(covidEnd) - edge(covidStart)} height={plotHeight} fill={`url(#${pattern})`} />}
@@ -137,10 +138,19 @@ export function TrendChart({ name, months, lastFrom }: Props) {
         </p>
       )}
       <ol className="trend-notes" aria-label={t("chartNotes")}>
-        {registration !== -1 && <li data-marker="1">{t("chartRegistration")}</li>}
-        {covidStart !== -1 && <li data-marker="2">{t("chartCovid")}</li>}
+        {registration !== -1 && (
+          <li className="callout" data-marker="1">
+            {t("chartRegistration")}
+          </li>
+        )}
+        {covidStart !== -1 && (
+          <li className="callout" data-marker="2">
+            {t("chartCovid")}
+          </li>
+        )}
       </ol>
-      <button type="button" className="button-secondary" aria-expanded={showTable} aria-controls={`${id}-table`} onClick={() => setShowTable((open) => !open)}>
+      <button type="button" className="action-button trend-toggle" aria-expanded={showTable} aria-controls={`${id}-table`} onClick={() => setShowTable((open) => !open)}>
+        <Icon name={showTable ? "chart" : "list"} size={20} />
         {showTable ? t("chartHideTable") : t("chartShowTable")}
       </button>
       {showTable && (

@@ -1,14 +1,16 @@
-import { isAmsterdamNeighbourhoodCode, parsePeriod, RATE_MIN_RESIDENTS, type NeighbourhoodsResponse, type SeriesResponse, type SummaryResponse } from "@fiets/core";
-import { useId, type ReactNode } from "react";
+import { isAmsterdamNeighbourhoodCode, parsePeriod, RATE_MIN_RESIDENTS, STABLE_CHANGE_PERCENT, type NeighbourhoodsResponse, type SeriesResponse, type SummaryResponse } from "@fiets/core";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { useResource } from "../api.ts";
 import { useDocumentTitle } from "../documentTitle.ts";
 import { TrendChart } from "../chart/TrendChart.tsx";
+import { ChangeBadge } from "../components/ChangeBadge.tsx";
 import { useI18n, type I18n } from "../i18n/context.ts";
 import { formatOrdinal } from "../i18n/format.ts";
+import { Icon } from "../icons/Icon.tsx";
 import { Link } from "../Link.tsx";
 import { routePath } from "../router.ts";
 import { cityRate, rankByCount, shareOfCity, windowDates } from "./detail.ts";
-import { changeLabel } from "./labels.ts";
+import { shareLink } from "../share.ts";
 
 function rangeLabel(i18n: I18n, from: string, to: string): string {
   const dates = windowDates(from, to);
@@ -21,7 +23,7 @@ function DetailFrame({ heading, children }: { heading: string; children?: ReactN
     <article className="detail">
       <p className="detail-back">
         <Link href={routePath(locale, "map")}>
-          <span aria-hidden="true">← </span>
+          <Icon name="arrow-left" size={20} />
           {t("detailBack")}
         </Link>
       </p>
@@ -43,13 +45,50 @@ function NotFound({ code }: { code: string }) {
   );
 }
 
-function Fact({ heading, children }: { heading: string; children: ReactNode }) {
+function Fact({ heading, highlight = false, children }: { heading: string; highlight?: boolean; children: ReactNode }) {
   const id = useId();
   return (
-    <section className="fact" aria-labelledby={id}>
+    <section className={highlight ? "fact fact-highlight" : "fact"} aria-labelledby={id}>
       <h2 id={id}>{heading}</h2>
       {children}
     </section>
+  );
+}
+
+function useNotice(): [string, (text: string) => void] {
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 4000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  return [notice, setNotice];
+}
+
+function DetailActions({ name }: { name: string }) {
+  const { t, locale } = useI18n();
+  const [notice, notify] = useNotice();
+  const share = async () => {
+    const result = await shareLink({ title: t("detailDocumentTitle", { name }), url: window.location.href });
+    if (result === "copied") notify(t("shareCopied"));
+    if (result === "failed") notify(t("shareFailed"));
+  };
+  return (
+    <>
+      <div className="detail-actions" role="group" aria-label={t("detailActions")}>
+        <Link className="action-button" href={routePath(locale, "map")}>
+          <Icon name="map" size={20} />
+          {t("detailSeeOnMap")}
+        </Link>
+        <button type="button" className="action-button" onClick={() => void share()}>
+          <Icon name="share" size={20} />
+          {t("share")}
+        </button>
+      </div>
+      <p role="status" className="toast">
+        {notice}
+      </p>
+    </>
   );
 }
 
@@ -108,25 +147,34 @@ function Detail({ code }: { code: string }) {
         <span>{neighbourhood.residents === null ? t("residentsUnknown") : plural("residents", neighbourhood.residents)}</span>
       </p>
       <div className="facts">
-        <Fact heading={t("detailLastTwelve")}>
-          <p className="fact-number">{plural("thefts", neighbourhood.last)}</p>
+        <Fact heading={t("detailLastTwelve")} highlight>
+          <p className="fact-figure">{plural("thefts", neighbourhood.last)}</p>
           <p className="fact-note">{rangeLabel(i18n, last.from, last.to)}</p>
-          <p>{t("detailPrevious", { count: plural("thefts", neighbourhood.previous) })}</p>
+          <div className="fact-change">
+            <ChangeBadge change={neighbourhood.change} short={neighbourhood.change.trend !== "insufficient"} />
+            {neighbourhood.change.trend !== "insufficient" && (
+              <span className="fact-note">
+                {neighbourhood.change.trend === "stable" ? t("detailStableCaption", { threshold: percent(STABLE_CHANGE_PERCENT / 100, 0) }) : t("detailChangeCaption")}
+              </span>
+            )}
+          </div>
+          <p className="fact-previous">{t("detailPrevious", { count: plural("thefts", neighbourhood.previous) })}</p>
           <p className="fact-note">{rangeLabel(i18n, previous.from, previous.to)}</p>
-        </Fact>
-        <Fact heading={t("detailChangeHeading")}>
-          <p className={neighbourhood.change.trend === "insufficient" ? "fact-note" : "fact-strong"}>{changeLabel(i18n, neighbourhood.change)}</p>
         </Fact>
         <Fact heading={t("detailRateHeading")}>
           {neighbourhood.rate === null ? <p className="fact-note">{noRate}</p> : <p className="fact-number">{decimal(neighbourhood.rate)}</p>}
           {neighbourhood.rate !== null && amsterdamRate !== null && <p className="fact-note">{t("detailCityRate", { rate: decimal(amsterdamRate) })}</p>}
         </Fact>
-        <Fact heading={t("detailCityHeading")}>
-          {share !== null && <p className="fact-strong">{t("detailShare", { percent: percent(share), total: integer(city) })}</p>}
-        </Fact>
+        {share !== null && (
+          <Fact heading={t("detailCityHeading")}>
+            <p className="fact-number">{percent(share)}</p>
+            <p className="fact-note">{t("detailShareOf", { total: integer(city) })}</p>
+          </Fact>
+        )}
         {rank && (
           <Fact heading={t("detailRankHeading")}>
-            <p className="fact-number">{t("detailRank", { rank: formatOrdinal(i18n.locale, i18n.messages.ordinal, rank.rank), total: integer(rank.total) })}</p>
+            <p className="fact-number">{formatOrdinal(i18n.locale, i18n.messages.ordinal, rank.rank)}</p>
+            <p className="fact-note">{t("detailRankOf", { total: integer(rank.total) })}</p>
             {rank.tied > 0 && <p className="fact-note">{plural("detailRankTied", rank.tied)}</p>}
           </Fact>
         )}
@@ -148,6 +196,7 @@ function Detail({ code }: { code: string }) {
         )}
         {series.status === "ready" && <TrendChart name={neighbourhood.name} months={series.data.months} lastFrom={last.from} />}
       </section>
+      <DetailActions name={neighbourhood.name} />
       <p className="source">{t("source", { date: i18n.date(summary.data.tableModified) })}</p>
     </DetailFrame>
   );

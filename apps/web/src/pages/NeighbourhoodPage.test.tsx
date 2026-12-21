@@ -11,6 +11,10 @@ function visit(path: string) {
 
 const fact = (name: string) => screen.getByRole("region", { name });
 
+function setNavigator(key: string, value: unknown) {
+  Object.defineProperty(navigator, key, { value, configurable: true });
+}
+
 beforeEach(() => {
   stubApi();
 });
@@ -20,10 +24,11 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   maps.length = 0;
+  for (const key of ["share", "clipboard"]) Reflect.deleteProperty(navigator, key);
 });
 
 describe("neighbourhood page", () => {
-  it("shows counts with exact dates, change, rate, city comparison and rank", async () => {
+  it("shows summary cards with counts, exact dates, change badge, rate, city share and rank", async () => {
     visit("/en/neighbourhood/BU0363AA01");
     expect(await screen.findByRole("heading", { level: 1, name: "Planciusbuurt-Noord" })).toBeTruthy();
     await waitFor(() => expect(document.title).toBe("Planciusbuurt-Noord: bike and moped theft | Waar Is Mijn Fiets?"));
@@ -33,28 +38,38 @@ describe("neighbourhood page", () => {
     expect(within(last).getByText("1 December 2025 to 30 November 2026")).toBeTruthy();
     expect(within(last).getByText("The 12 months before: 60 thefts")).toBeTruthy();
     expect(within(last).getByText("1 December 2024 to 30 November 2025")).toBeTruthy();
-    expect(within(fact("Change")).getByText("Down 33.3% on the 12 months before")).toBeTruthy();
+    const badge = last.querySelector(".change-badge");
+    expect(badge?.textContent?.trim()).toBe("Down 33.3%");
+    expect(badge?.getAttribute("data-trend")).toBe("down");
+    expect(badge?.querySelector('[data-icon="arrow-down"]')).toBeTruthy();
+    expect(within(last).getByText("compared with the 12 months before")).toBeTruthy();
+    expect(last.classList.contains("fact-highlight")).toBe(true);
     expect(within(fact("Per 1,000 residents")).getByText("123.1")).toBeTruthy();
     expect(within(fact("Per 1,000 residents")).getByText("Amsterdam as a whole: 2,938.0 per 1,000 residents")).toBeTruthy();
-    expect(within(fact("Compared with Amsterdam")).getByText("0.3% of all 12,413 thefts in Amsterdam")).toBeTruthy();
-    expect(within(fact("Rank by number of thefts")).getByText("2nd of 4 neighbourhoods")).toBeTruthy();
+    expect(within(fact("Compared with Amsterdam")).getByText("0.3%")).toBeTruthy();
+    expect(within(fact("Compared with Amsterdam")).getByText("of all 12,413 thefts in Amsterdam")).toBeTruthy();
+    expect(within(fact("Rank by number of thefts")).getByText("2nd")).toBeTruthy();
+    expect(within(fact("Rank by number of thefts")).getByText("of 4 neighbourhoods")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to the map" }).getAttribute("href")).toBe("/en");
   });
 
   it("shows only the numbers when there are too few thefts to compare", async () => {
     visit("/en/neighbourhood/BU0363AA02");
     await screen.findByRole("heading", { level: 1, name: "Planciusbuurt-Zuid" });
-    const change = fact("Change");
-    expect(change.textContent).toContain("Too few thefts to compare: under 30 in one of the two periods");
-    expect(change.textContent).not.toMatch(/%/);
-    expect(within(fact("Last 12 months")).getByText("12 thefts")).toBeTruthy();
+    const last = fact("Last 12 months");
+    expect(within(last).getByText("Too few thefts to compare: under 30 in one of the two periods").className).toBe("change-muted");
+    expect(last.querySelector(".change-badge")).toBeNull();
+    expect(within(last).getByText("12 thefts")).toBeTruthy();
   });
 
   it("explains a hidden rate and ranks by count", async () => {
     visit("/en/neighbourhood/BU0363AD01");
     await screen.findByRole("heading", { level: 1, name: "Stationsplein e.o." });
     expect(within(fact("Per 1,000 residents")).getByText("No rate: fewer than 200 residents")).toBeTruthy();
-    expect(within(fact("Rank by number of thefts")).getByText("1st of 4 neighbourhoods")).toBeTruthy();
+    expect(within(fact("Rank by number of thefts")).getByText("1st")).toBeTruthy();
+    const badge = fact("Last 12 months").querySelector(".change-badge");
+    expect(badge?.textContent?.trim()).toBe("Stable");
+    expect(within(fact("Last 12 months")).getByText("Less than 5% change on the 12 months before")).toBeTruthy();
   });
 
   it("draws the monthly chart with a text summary, notes and a table toggle", async () => {
@@ -64,13 +79,15 @@ describe("neighbourhood page", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Thefts per month since January 2012" })).toBeTruthy();
     expect(screen.getByText("Most in one month: 25 thefts in October 2018. Busiest full year: 2018, with 64 thefts. Quietest full year: 2020, with 12 thefts.")).toBeTruthy();
     const notes = screen.getByRole("list", { name: "Notes on the chart" });
-    expect(within(notes).getAllByRole("listitem").map((item) => item.textContent?.slice(0, 9))).toEqual(["July 2018", "2020 and "]);
+    expect(within(notes).getAllByRole("listitem").map((item) => item.textContent?.trim().slice(0, 9))).toEqual(["July 2018", "2020 and "]);
+    expect(within(notes).getAllByRole("listitem").every((item) => item.classList.contains("callout"))).toBe(true);
     expect(screen.queryByRole("table")).toBeNull();
     const toggle = screen.getByRole("button", { name: "Show as table" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(toggle.textContent).toBe("Hide table");
+    expect(toggle.textContent?.trim()).toBe("Hide table");
+    expect(toggle.querySelector('[data-icon="chart"]')).toBeTruthy();
     const table = screen.getByRole("table", { name: "Bike and moped thefts per month in Planciusbuurt-Noord. The last 12 months are in bold." });
     const header = within(table).getAllByRole("columnheader").map((cell) => cell.textContent);
     expect(header).toEqual(["Year", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec", "Total"]);
@@ -88,9 +105,36 @@ describe("neighbourhood page", () => {
     await screen.findByRole("heading", { level: 1, name: "Planciusbuurt-Noord" });
     await waitFor(() => expect(document.title).toBe("Planciusbuurt-Noord: fiets- en brommerdiefstal | Waar Is Mijn Fiets?"));
     expect(within(fact("Afgelopen 12 maanden")).getByText("1 december 2025 tot en met 30 november 2026")).toBeTruthy();
-    expect(within(fact("Plaats op aantal diefstallen")).getByText("2e van 4 buurten")).toBeTruthy();
-    expect(within(fact("Verandering")).getByText("33,3% minder dan de 12 maanden ervoor")).toBeTruthy();
+    expect(within(fact("Plaats op aantal diefstallen")).getByText("2e")).toBeTruthy();
+    expect(within(fact("Plaats op aantal diefstallen")).getByText("van 4 buurten")).toBeTruthy();
+    expect(fact("Afgelopen 12 maanden").querySelector(".change-badge")?.textContent?.trim()).toBe("33,3% minder");
+    expect(screen.getByRole("link", { name: "Bekijk op de kaart" }).getAttribute("href")).toBe("/nl");
+    expect(screen.getByRole("button", { name: "Delen" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "EN, English" }).getAttribute("href")).toBe("/en/neighbourhood/BU0363AA01");
+  });
+
+  it("links to the map and shares the page from the footer actions", async () => {
+    const writeText = vi.fn(async () => undefined);
+    setNavigator("clipboard", { writeText });
+    visit("/en/neighbourhood/BU0363AA01");
+    await screen.findByRole("heading", { level: 1, name: "Planciusbuurt-Noord" });
+    const actions = screen.getByRole("group", { name: "Actions" });
+    const map = within(actions).getByRole("link", { name: "See on the map" });
+    expect(map.getAttribute("href")).toBe("/en");
+    fireEvent.click(within(actions).getByRole("button", { name: "Share" }));
+    await waitFor(() => expect(screen.getByText("Link copied").getAttribute("role")).toBe("status"));
+    expect(writeText).toHaveBeenCalledWith(window.location.href);
+    fireEvent.click(map);
+    expect(window.location.pathname).toBe("/en");
+  });
+
+  it("uses the share sheet with the neighbourhood title when there is one", async () => {
+    const share = vi.fn(async () => undefined);
+    setNavigator("share", share);
+    visit("/en/neighbourhood/BU0363AA01");
+    await screen.findByRole("heading", { level: 1, name: "Planciusbuurt-Noord" });
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    await waitFor(() => expect(share).toHaveBeenCalledWith({ title: "Planciusbuurt-Noord: bike and moped theft", url: window.location.href }));
   });
 
   it("moves to the canonical segment for the language", async () => {
