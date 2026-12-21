@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: waar-is-mijn-fiets-bff
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./apps/bff/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - apps/bff/**
+        - packages/core/**
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - .dockerignore
+        - render.yaml
+      ignoredPaths:
+        - "**/*.test.ts"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: FIETS_DATA_REPO
+        value: moraesvictor/waar-is-mijn-fiets
+      - key: FIETS_DATA_REFRESH_HOURS
+        value: "6"
+      - key: TRUST_X_FORWARDED_FOR
+        value: "1"
+      - key: ALLOWED_ORIGINS
+        sync: false

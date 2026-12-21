@@ -4,6 +4,7 @@ import { compress } from "hono/compress";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { CACHE_DATA, etagFor, etagForEncoding, matchingEtag, NO_STORE, VARY } from "./cache.ts";
 import type { Data } from "./data.ts";
+import { cors, type OriginPolicy, type RateDecision } from "./edge.ts";
 
 export interface DataSource {
   current: () => Data | null;
@@ -20,12 +21,15 @@ const SECURITY_HEADERS: Readonly<Record<string, string>> = {
 
 export interface AppOptions {
   onError?: (error: unknown, c: Context) => void;
+  allowOrigin?: OriginPolicy;
+  clientIp?: (c: Context) => string | undefined;
+  rateLimit?: (client: string) => RateDecision;
 }
 
 const fail = (c: Context, status: ContentfulStatusCode, error: string, message: string, headers: Record<string, string> = {}) =>
   c.json<ErrorResponse>({ error, message }, status, headers);
 
-export function createApp(source: DataSource | Data, { onError = () => undefined }: AppOptions = {}) {
+export function createApp(source: DataSource | Data, { onError = () => undefined, allowOrigin = () => false, clientIp, rateLimit }: AppOptions = {}) {
   const data: DataSource = "current" in source ? source : { current: () => source };
   const app = new Hono<{ Variables: { data: Data } }>();
 
@@ -43,6 +47,11 @@ export function createApp(source: DataSource | Data, { onError = () => undefined
   };
 
   const requireData: MiddlewareHandler<{ Variables: { data: Data } }> = async (c, next) => {
+    const client = rateLimit && clientIp?.(c);
+    if (rateLimit && client) {
+      const decision = rateLimit(client);
+      if (!decision.allowed) return fail(c, 429, "too_many_requests", "Too many requests. Try again in a minute.", { "Retry-After": String(decision.retryAfterS) });
+    }
     const current = data.current();
     if (!current) return fail(c, 503, "unavailable", "The data is not loaded yet. Try again later.", { "Retry-After": String(RETRY_WITHOUT_DATA_S) });
     c.set("data", current);
@@ -59,8 +68,14 @@ export function createApp(source: DataSource | Data, { onError = () => undefined
   };
 
   app.use(finalHeaders);
+  app.use(cors(allowOrigin));
   app.use(compress());
   app.get("/health", (c) => c.json({ status: "ok", dataReady: data.current() !== null }));
+  app.get("/healthz", (c) => {
+    const current = data.current();
+    if (!current) return c.json({ status: "unavailable" }, 503, { "Retry-After": String(RETRY_WITHOUT_DATA_S) });
+    return c.json({ status: "ok", version: current.version, lastPeriod: current.summary.lastPeriod, tableModified: current.summary.tableModified });
+  });
   app.use("/api/*", requireData);
 
   app.get("/api/summary", (c) => (notModified(c) ? c.body(null, 304) : c.json(c.get("data").summary)));
