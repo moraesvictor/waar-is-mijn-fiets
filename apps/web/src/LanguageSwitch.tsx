@@ -26,7 +26,7 @@ export function LanguageSwitch() {
               href={localizedPath(pathname, target)}
               hrefLang={target}
               lang={target}
-              aria-label={messages.languageName[target]}
+              aria-label={`${target.toUpperCase()}, ${messages.languageName[target]}`}
               aria-current={target === locale ? "page" : undefined}
               onClick={(event) => select(event, target)}
             >

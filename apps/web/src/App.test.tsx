@@ -43,8 +43,8 @@ describe("App", () => {
 describe("LanguageSwitch", () => {
   it("exposes both languages with accessible names and marks the active one", () => {
     visit("/en");
-    const english = screen.getByRole("link", { name: "English" });
-    const dutch = screen.getByRole("link", { name: "Nederlands" });
+    const english = screen.getByRole("link", { name: "EN, English" });
+    const dutch = screen.getByRole("link", { name: "NL, Nederlands" });
     expect(english.textContent).toBe("EN");
     expect(dutch.textContent).toBe("NL");
     expect(english.getAttribute("aria-current")).toBe("page");
@@ -54,16 +54,16 @@ describe("LanguageSwitch", () => {
 
   it("switches language, URL and html lang on click", () => {
     visit("/en");
-    fireEvent.click(screen.getByRole("link", { name: "Nederlands" }));
+    fireEvent.click(screen.getByRole("link", { name: "NL, Nederlands" }));
     expect(window.location.pathname).toBe("/nl");
     expect(document.documentElement.lang).toBe("nl");
     expect(screen.getByRole("navigation", { name: "Taal" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Nederlands" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "NL, Nederlands" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("follows browser history", () => {
     visit("/en");
-    fireEvent.click(screen.getByRole("link", { name: "Nederlands" }));
+    fireEvent.click(screen.getByRole("link", { name: "NL, Nederlands" }));
     window.history.replaceState(null, "", "/en");
     fireEvent(window, new PopStateEvent("popstate"));
     expect(screen.getByRole("navigation", { name: "Language" })).toBeTruthy();
