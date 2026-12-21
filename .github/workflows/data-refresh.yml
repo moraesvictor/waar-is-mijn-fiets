@@ -1,0 +1,131 @@
+name: Data refresh
+
+on:
+  schedule:
+    - cron: "0 6 20 * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Publish even if the CBS table has not changed
+        type: boolean
+        default: false
+
+concurrency:
+  group: data-refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FIETS_MAP_YEAR: "2025"
+  TABLE_INFO_URL: https://dataderden.cbs.nl/ODataFeed/odata/47022NED/TableInfos?$format=json
+
+jobs:
+  check:
+    name: Check the CBS table
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - id: compare
+        name: Compare with the last data release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FORCE: ${{ inputs.force || false }}
+        run: |
+          set -euo pipefail
+          modified=$(curl --fail --silent --show-error --retry 3 --max-time 60 "$TABLE_INFO_URL" | jq -er '.value[0].Modified')
+          last_tag=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[] | select(.tag_name | startswith("data-"))] | sort_by(.created_at) | last | .tag_name // ""')
+          published=""
+          published_map_year=""
+          if [ -n "$last_tag" ]; then
+            manifest=$(gh release download "$last_tag" --pattern manifest.json --output - 2> /dev/null || echo '{}')
+            published=$(jq -r '.tableModified // ""' <<<"$manifest")
+            published_map_year=$(jq -r '.mapYear // ""' <<<"$manifest")
+          fi
+          changed=false
+          if [ "$FORCE" = "true" ] || [ -z "$published" ] || [[ "$modified" > "$published" ]] || [ "$published_map_year" != "$FIETS_MAP_YEAR" ]; then
+            changed=true
+          fi
+          echo "Table modified $modified, last release ${last_tag:-none} with $published (map ${published_map_year:-none}), force $FORCE, changed $changed"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          if [ "$changed" = "false" ]; then
+            echo "::notice::CBS table unchanged since $last_tag, nothing to publish"
+          fi
+
+  publish:
+    name: Build and publish the data
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      FIETS_OUT_DIR: data/out
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/fiets-cache/pdok
+          key: pdok-wijkenbuurten-${{ env.FIETS_MAP_YEAR }}
+      - name: Run the pipeline
+        env:
+          FIETS_CACHE_DIR: ${{ runner.temp }}/fiets-cache
+        run: |
+          set -euo pipefail
+          pnpm pipeline | tee "$RUNNER_TEMP/pipeline.log"
+      - name: Write the manifest
+        run: |
+          set -euo pipefail
+          line=$(grep -m1 '^Table ' "$RUNNER_TEMP/pipeline.log")
+          table_modified=$(sed -E 's/^Table [^ ]+ modified ([^,]+),.*/\1/' <<<"$line")
+          first_period=$(sed -E 's/.*periods ([^ ]+) to ([^,]+),.*/\1/' <<<"$line")
+          last_period=$(sed -E 's/.*periods ([^ ]+) to ([^,]+),.*/\2/' <<<"$line")
+          cd "$FIETS_OUT_DIR"
+          files=$(for f in fiets.duckdb "neighbourhoods-$FIETS_MAP_YEAR.topojson"; do
+            jq -n --arg name "$f" --argjson bytes "$(stat -c %s "$f")" --arg sha256 "$(sha256sum "$f" | cut -d' ' -f1)" '{name: $name, bytes: $bytes, sha256: $sha256}'
+          done | jq -s .)
+          jq -n \
+            --arg tableId 47022NED \
+            --arg tableModified "$table_modified" \
+            --arg firstPeriod "$first_period" \
+            --arg lastPeriod "$last_period" \
+            --argjson mapYear "$FIETS_MAP_YEAR" \
+            --arg generatedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg source "CBS / Politie, table 47022NED" \
+            --arg licence "CC BY 4.0" \
+            --argjson files "$files" \
+            '{tableId: $tableId, tableModified: $tableModified, firstPeriod: $firstPeriod, lastPeriod: $lastPeriod, mapYear: $mapYear, generatedAt: $generatedAt, source: $source, licence: $licence, files: $files}' > manifest.json
+          cat manifest.json
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$FIETS_OUT_DIR"
+          table_modified=$(jq -r .tableModified manifest.json)
+          tag="data-${table_modified:0:7}"
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          Monthly bike and moped thefts per Amsterdam neighbourhood, periods $(jq -r .firstPeriod manifest.json) to $(jq -r .lastPeriod manifest.json).
+
+          - Source: CBS / Politie, table 47022NED "Geregistreerde misdrijven; soort misdrijf, wijk, buurt, maandcijfers", modified $table_modified (https://dataderden.cbs.nl/ODataFeed/odata/47022NED)
+          - Map: CBS / PDOK Wijken en Buurten $FIETS_MAP_YEAR
+          - Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+
+          Files: fiets.duckdb, neighbourhoods-$FIETS_MAP_YEAR.topojson and manifest.json with sizes and sha256.
+          EOF
+          assets=(fiets.duckdb "neighbourhoods-$FIETS_MAP_YEAR.topojson" manifest.json)
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" "${assets[@]}" --clobber
+            gh release edit "$tag" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$tag" "${assets[@]}" --target "$GITHUB_SHA" --title "Data ${table_modified:0:7}" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
