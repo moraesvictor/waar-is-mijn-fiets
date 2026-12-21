@@ -1,11 +1,12 @@
 import "maplibre-gl/dist/maplibre-gl.css";
-import { AttributionControl, Map as MapLibre, setWorkerUrl, type ExpressionSpecification, type LineLayerSpecification, type GeoJSONSource, type MapLayerMouseEvent } from "maplibre-gl";
+import { AttributionControl, GeolocateControl, Map as MapLibre, setWorkerUrl, type ExpressionSpecification, type LineLayerSpecification, type GeoJSONSource, type MapLayerMouseEvent } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { useI18n } from "../i18n/context.ts";
 import { ARROW_KEYS, boundsOf, centres, nearest, nextInDirection, toKm, type ArrowKey, type NeighbourhoodCollection } from "./geometry.ts";
 import { clearArea, needsMove, offsetFor, targetZoom } from "./reveal.ts";
-import { FILL_OPACITY, NO_RATE } from "./scale.ts";
+import { Icon } from "../icons/Icon.tsx";
+import { FILL_OPACITY, MAP_LAND, NO_RATE } from "./scale.ts";
 
 setWorkerUrl(workerUrl);
 
@@ -16,6 +17,24 @@ const HATCH_BACKGROUND = [236, 236, 236, 255];
 const HATCH_LINE = [128, 128, 128, 255];
 const INK = "#111111";
 const PAPER = "#ffffff";
+
+export const BASEMAP_PAINT: [layer: string, property: Parameters<MapLibre["setPaintProperty"]>[1], value: string][] = [
+  ["background", "background-color", MAP_LAND],
+  ["landuse_residential", "fill-color", "#efefec"],
+  ["building", "fill-color", "#ebebe8"],
+  ["park", "fill-color", "#e9ece7"],
+  ["landcover_wood", "fill-color", "#e4e7e3"],
+  ["water", "fill-color", "#d3dadd"],
+  ["waterway", "line-color", "#d3dadd"],
+  ["water_name_point_label", "text-color", "#4f5d66"],
+  ["water_name_line_label", "text-color", "#4f5d66"],
+];
+
+export const BORDER_PAINT = {
+  "line-color": PAPER,
+  "line-opacity": 0.85,
+  "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.4, 14, 1.2] as ExpressionSpecification,
+};
 
 export function hatchImage(size = HATCH_SIZE) {
   const data = new Uint8Array(size * size * 4);
@@ -36,6 +55,8 @@ export const HIGHLIGHT_LAYERS: { id: string; role: "selected" | "cursor"; paint:
   { id: "cursor-halo", role: "cursor", paint: { "line-color": PAPER, "line-width": byZoom(5, 7) } },
   { id: "cursor", role: "cursor", paint: { "line-color": INK, "line-width": byZoom(2.5, 3.5), "line-dasharray": [2, 1] } },
 ];
+
+const canLocate = () => "geolocation" in navigator;
 
 const isFocusVisible = (element: Element) => {
   try {
@@ -66,6 +87,8 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, onSele
   const [focused, setFocused] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const id = useId();
+  const geolocate = useRef<GeolocateControl | null>(null);
+  const text = useRef(t);
   const centresLngLat = useMemo(() => centres(collection), [collection]);
   const centresKm = useMemo(() => new Map([...centresLngLat].map(([code, point]) => [code, toKm(point)])), [centresLngLat]);
   const byCode = useMemo(() => new Map(collection.features.map((f) => [f.properties.code, f])), [collection]);
@@ -82,6 +105,10 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, onSele
     () => ["match", ["get", "level"], ...colours.flatMap((colour, level) => [level, colour]), colours[0] ?? PAPER] as unknown as ExpressionSpecification,
     [colours],
   );
+
+  useEffect(() => {
+    text.current = t;
+  }, [t]);
 
   useEffect(() => {
     chooseRef.current = (code: string) => {
@@ -131,9 +158,25 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, onSele
     map.touchZoomRotate.disableRotation();
     map.getCanvas().setAttribute("tabindex", "-1");
     mapRef.current = map;
+    if (canLocate()) {
+      const control = new GeolocateControl({ positionOptions: { enableHighAccuracy: false, timeout: 10000 }, fitBoundsOptions: { maxZoom: 14 }, trackUserLocation: false });
+      control.on("geolocate", () => setAnnouncement(text.current("locateFound")));
+      control.on("outofmaxbounds", () => setAnnouncement(text.current("locateOutside")));
+      control.on("error", () => setAnnouncement(text.current("locateError")));
+      map.addControl(control, "top-right");
+      geolocate.current = control;
+    }
 
     map.once("load", () => {
-      const firstLabel = map.getStyle().layers.find((layer) => layer.type === "symbol")?.id;
+      const styleLayers = map.getStyle().layers;
+      const firstLabel = styleLayers.find((layer) => layer.type === "symbol")?.id;
+      const present = new Set(styleLayers.map((layer) => layer.id));
+      for (const [layer, property, value] of BASEMAP_PAINT) if (present.has(layer)) map.setPaintProperty(layer, property, value);
+      const attribution = map.getContainer().querySelector(".maplibregl-compact-show");
+      if (attribution && map.getContainer().clientWidth < 640) {
+        attribution.classList.remove("maplibregl-compact-show");
+        attribution.removeAttribute("open");
+      }
       map.addImage(HATCH_IMAGE, hatchImage(), { pixelRatio: 2 });
       map.addSource("neighbourhoods", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map.addLayer(
@@ -149,7 +192,7 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, onSele
           id: "borders",
           type: "line",
           source: "neighbourhoods",
-          paint: { "line-color": "#5c5c5c", "line-opacity": 0.55, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.3, 14, 1] },
+          paint: BORDER_PAINT,
         },
         firstLabel,
       );
@@ -171,6 +214,7 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, onSele
     return () => {
       map.remove();
       mapRef.current = null;
+      geolocate.current = null;
       setReady(false);
     };
   }, [collection]);
@@ -278,13 +322,20 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, onSele
           {t("mapLoading")}
         </p>
       )}
-      <div className="map-zoom">
-        <button type="button" onClick={() => mapRef.current?.zoomIn()} aria-label={t("zoomIn")}>
-          +
-        </button>
-        <button type="button" onClick={() => mapRef.current?.zoomOut()} aria-label={t("zoomOut")}>
-          −
-        </button>
+      <div className="map-controls">
+        {canLocate() && (
+          <button type="button" className="map-control" onClick={() => geolocate.current?.trigger()} aria-label={t("locate")}>
+            <Icon name="locate" />
+          </button>
+        )}
+        <div className="map-zoom">
+          <button type="button" className="map-control" onClick={() => mapRef.current?.zoomIn()} aria-label={t("zoomIn")}>
+            +
+          </button>
+          <button type="button" className="map-control" onClick={() => mapRef.current?.zoomOut()} aria-label={t("zoomOut")}>
+            −
+          </button>
+        </div>
       </div>
     </div>
   );

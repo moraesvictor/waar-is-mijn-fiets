@@ -31,16 +31,26 @@ afterEach(() => {
 describe("App", () => {
   it("renders the English map page at /en", async () => {
     visit("/en");
-    expect(await screen.findByRole("heading", { level: 1, name: "12,413 bike and moped thefts in the last 12 months, down 6.2%" })).toBeTruthy();
-    expect(screen.getByText("December 2025 to November 2026, compared with December 2024 to November 2025.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Where bikes and mopeds are stolen" })).toBeTruthy();
+    const card = await screen.findByRole("region", { name: "Amsterdam, whole city" });
+    await waitFor(() => expect(card.getAttribute("aria-busy")).toBe("false"));
+    expect(card.querySelector(".city-figure strong")?.textContent).toBe("12,413");
+    expect(within(card).getByText("bike and moped thefts registered in the last 12 months")).toBeTruthy();
+    expect(within(card).getByText("Down 6.2% on the 12 months before")).toBeTruthy();
+    expect(within(card).getByText("December 2025 to November 2026, compared with December 2024 to November 2025.")).toBeTruthy();
     expect(screen.getByText("Source: CBS / Politie, table 47022NED, CC BY 4.0. Updated 17 December 2026.")).toBeTruthy();
     expect(document.documentElement.lang).toBe("en");
   });
 
   it("renders the Dutch map page at /nl", async () => {
     visit("/nl");
-    expect(await screen.findByRole("heading", { level: 1, name: "12.413 fiets- en brommerdiefstallen in de afgelopen 12 maanden, 6,2% minder" })).toBeTruthy();
-    expect(screen.getByText("december 2025 tot en met november 2026, vergeleken met december 2024 tot en met november 2025.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Waar fietsen en brommers worden gestolen" })).toBeTruthy();
+    const card = await screen.findByRole("region", { name: "Amsterdam, hele stad" });
+    await waitFor(() => expect(card.getAttribute("aria-busy")).toBe("false"));
+    expect(card.querySelector(".city-figure strong")?.textContent).toBe("12.413");
+    expect(within(card).getByText("fiets- en brommerdiefstallen geregistreerd in de afgelopen 12 maanden")).toBeTruthy();
+    expect(within(card).getByText("6,2% minder dan de 12 maanden ervoor")).toBeTruthy();
+    expect(within(card).getByText("december 2025 tot en met november 2026, vergeleken met december 2024 tot en met november 2025.")).toBeTruthy();
     expect(document.documentElement.lang).toBe("nl");
   });
 
@@ -61,8 +71,10 @@ describe("App", () => {
 describe("loading and errors", () => {
   it("shows a loading message until the data arrives", async () => {
     visit("/en");
-    expect(screen.getByRole("status").textContent).toBe("Loading the theft figures…");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Bike and moped theft in Amsterdam");
+    const card = screen.getByRole("region", { name: "Amsterdam, whole city" });
+    expect(card.getAttribute("aria-busy")).toBe("true");
+    expect(within(card).getByRole("status").textContent).toBe("Loading the theft figures…");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Where bikes and mopeds are stolen");
     await screen.findByRole("application");
     expect(screen.queryByText("Loading the theft figures…")).toBeNull();
   });
@@ -150,6 +162,8 @@ describe("map", () => {
     expect(paint("selected")?.["line-color"]).toBe("#111111");
     expect(paint("selected-halo")?.["line-color"]).toBe("#ffffff");
     expect(paint("cursor")?.["line-dasharray"]).toEqual([2, 1]);
+    expect(paint("borders")?.["line-color"]).toBe("#ffffff");
+    expect(paint("fill")?.["fill-opacity"]).toBe(0.6);
   });
 
   it("keeps the selection outline in the rate view and on hatched neighbourhoods", async () => {
