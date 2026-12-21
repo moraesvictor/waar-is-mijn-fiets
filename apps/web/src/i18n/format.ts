@@ -35,3 +35,23 @@ export function formatPlural(locale: Locale, message: PluralMessage, count: numb
   const template = category === "one" ? message.one : message.other;
   return template.replace("{count}", formatInteger(locale, count));
 }
+
+export type Vars = Record<string, string>;
+
+export function fill(template: string, vars: Vars = {}): string {
+  return template.replace(/\{(\w+)\}/g, (match, name: string) => vars[name] ?? match);
+}
+
+export function formatDecimal(locale: Locale, value: number, fractionDigits = 1): string {
+  return new Intl.NumberFormat(intlLocales[locale], {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(value);
+}
+
+export function formatDate(locale: Locale, isoDate: string): string {
+  const [year = 0, month = 1, day = 1] = isoDate.slice(0, 10).split("-").map(Number);
+  return new Intl.DateTimeFormat(intlLocales[locale], { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
+    Date.UTC(year, month - 1, day),
+  );
+}

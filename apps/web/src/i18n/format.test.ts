@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatInteger, formatMonth, formatMonthYear, formatPercent, formatPlural } from "./format.ts";
+import { fill, formatDate, formatDecimal, formatInteger, formatMonth, formatMonthYear, formatPercent, formatPlural } from "./format.ts";
 import { messages } from "./messages.ts";
 
 describe("formatInteger", () => {
@@ -47,5 +47,25 @@ describe("formatPlural", () => {
     expect(formatPlural("nl", messages.nl.thefts, 1)).toBe("1 diefstal");
     expect(formatPlural("nl", messages.nl.thefts, 2)).toBe("2 diefstallen");
     expect(formatPlural("nl", messages.nl.thefts, 1500)).toBe("1.500 diefstallen");
+  });
+});
+
+describe("formatDecimal", () => {
+  it("always shows the fraction digits", () => {
+    expect(formatDecimal("en", 12)).toBe("12.0");
+    expect(formatDecimal("nl", 1234.56)).toBe("1.234,6");
+  });
+});
+
+describe("formatDate", () => {
+  it("formats the date part of an ISO timestamp", () => {
+    expect(formatDate("en", "2026-12-17T02:00:00")).toBe("17 December 2026");
+    expect(formatDate("nl", "2026-12-17T02:00:00")).toBe("17 december 2026");
+  });
+});
+
+describe("fill", () => {
+  it("replaces known placeholders and keeps unknown ones", () => {
+    expect(fill("{count} of {total} {unit}", { count: "1", total: "2" })).toBe("1 of 2 {unit}");
   });
 });

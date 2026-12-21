@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./database": "./src/database.ts"
+  },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning src/main.ts",
     "build": "tsc -p tsconfig.json",

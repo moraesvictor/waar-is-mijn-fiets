@@ -1,0 +1,250 @@
+import "maplibre-gl/dist/maplibre-gl.css";
+import { AttributionControl, Map as MapLibre, setWorkerUrl, type ExpressionSpecification, type GeoJSONSource, type MapLayerMouseEvent } from "maplibre-gl";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useI18n } from "../i18n/context.ts";
+import { ARROW_KEYS, boundsOf, centre, centres, nearest, nextInDirection, toKm, type ArrowKey, type NeighbourhoodCollection, type Point } from "./geometry.ts";
+import { FILL_OPACITY, NO_RATE } from "./scale.ts";
+
+setWorkerUrl(workerUrl);
+
+export const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
+export const HATCH_IMAGE = "no-rate-hatch";
+const HATCH_SIZE = 8;
+const HATCH_BACKGROUND = [236, 236, 236, 255];
+const HATCH_LINE = [128, 128, 128, 255];
+const INK = "#111111";
+const PAPER = "#ffffff";
+
+export function hatchImage(size = HATCH_SIZE) {
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) data.set((x + y) % size < 2 ? HATCH_LINE : HATCH_BACKGROUND, (y * size + x) * 4);
+  return { width: size, height: size, data };
+}
+
+const padding = (container: HTMLElement) => (container.clientWidth >= 700 ? 32 : 12);
+
+const withRole = (role: "selected" | "cursor") => ["==", ["get", "role"], role] as ExpressionSpecification;
+
+interface Props {
+  collection: NeighbourhoodCollection;
+  levels: ReadonlyMap<string, number>;
+  colours: readonly string[];
+  selected: string | null;
+  onSelect: (code: string) => void;
+  onClose: () => void;
+  describe: (code: string) => string;
+}
+
+export function NeighbourhoodMap({ collection, levels, colours, selected, onSelect, onClose, describe }: Props) {
+  const { t } = useI18n();
+  const container = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MapLibre | null>(null);
+  const onSelectRef = useRef(onSelect);
+  const [ready, setReady] = useState(false);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [focused, setFocused] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+  const id = useId();
+  const centresLngLat = useMemo(() => centres(collection), [collection]);
+  const centresKm = useMemo(() => new Map([...centresLngLat].map(([code, point]) => [code, toKm(point)])), [centresLngLat]);
+  const byCode = useMemo(() => new Map(collection.features.map((f) => [f.properties.code, f])), [collection]);
+  const active = focused ? cursor : null;
+
+  const data = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: collection.features.map((f) => ({ ...f, properties: { code: f.properties.code, level: levels.get(f.properties.code) ?? 0 } })),
+    }),
+    [collection, levels],
+  );
+  const fillColour = useMemo(
+    () => ["match", ["get", "level"], ...colours.flatMap((colour, level) => [level, colour]), colours[0] ?? PAPER] as unknown as ExpressionSpecification,
+    [colours],
+  );
+
+  useEffect(() => {
+    onSelectRef.current = onSelect;
+  }, [onSelect]);
+
+  useEffect(() => {
+    if (!container.current) return;
+    const bounds = boundsOf(collection);
+    const map = new MapLibre({
+      container: container.current,
+      style: BASEMAP_STYLE,
+      bounds,
+      fitBoundsOptions: { padding: padding(container.current) },
+      maxBounds: [
+        [bounds[0][0] - 0.3, bounds[0][1] - 0.15],
+        [bounds[1][0] + 0.3, bounds[1][1] + 0.15],
+      ],
+      attributionControl: false,
+      keyboard: false,
+      dragRotate: false,
+      pitchWithRotate: false,
+    });
+    map.addControl(new AttributionControl({ compact: true }), "bottom-right");
+    map.touchZoomRotate.disableRotation();
+    map.getCanvas().setAttribute("tabindex", "-1");
+    mapRef.current = map;
+
+    map.once("load", () => {
+      const firstLabel = map.getStyle().layers.find((layer) => layer.type === "symbol")?.id;
+      map.addImage(HATCH_IMAGE, hatchImage(), { pixelRatio: 2 });
+      map.addSource("neighbourhoods", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map.addLayer(
+        { id: "fill", type: "fill", source: "neighbourhoods", filter: ["!=", ["get", "level"], NO_RATE], paint: { "fill-color": PAPER, "fill-opacity": FILL_OPACITY } },
+        firstLabel,
+      );
+      map.addLayer(
+        { id: "no-rate", type: "fill", source: "neighbourhoods", filter: ["==", ["get", "level"], NO_RATE], paint: { "fill-pattern": HATCH_IMAGE, "fill-opacity": FILL_OPACITY } },
+        firstLabel,
+      );
+      map.addLayer(
+        {
+          id: "borders",
+          type: "line",
+          source: "neighbourhoods",
+          paint: { "line-color": "#5c5c5c", "line-opacity": 0.55, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.3, 14, 1] },
+        },
+        firstLabel,
+      );
+      map.addSource("highlights", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map.addLayer({ id: "selected-halo", type: "line", source: "highlights", filter: withRole("selected"), paint: { "line-color": PAPER, "line-width": 7 } });
+      map.addLayer({ id: "selected", type: "line", source: "highlights", filter: withRole("selected"), paint: { "line-color": INK, "line-width": 3.5 } });
+      map.addLayer({ id: "cursor-halo", type: "line", source: "highlights", filter: withRole("cursor"), paint: { "line-color": PAPER, "line-width": 6 } });
+      map.addLayer({ id: "cursor", type: "line", source: "highlights", filter: withRole("cursor"), paint: { "line-color": INK, "line-width": 2.5, "line-dasharray": [2, 1] } });
+      const select = (event: MapLayerMouseEvent) => {
+        const code = event.features?.[0]?.properties["code"];
+        if (typeof code === "string") onSelectRef.current(code);
+      };
+      for (const layer of ["fill", "no-rate"]) {
+        map.on("click", layer, select);
+        map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
+        map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
+      }
+      setReady(true);
+    });
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      setReady(false);
+    };
+  }, [collection]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    map.getSource<GeoJSONSource>("neighbourhoods")?.setData(data);
+    map.setPaintProperty("fill", "fill-color", fillColour);
+  }, [ready, data, fillColour]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    const features = ([
+      [selected, "selected"],
+      [active, "cursor"],
+    ] as const).flatMap(([code, role]) => {
+      const feature = code ? byCode.get(code) : undefined;
+      return feature ? [{ ...feature, properties: { code: feature.properties.code, role } }] : [];
+    });
+    map.getSource<GeoJSONSource>("highlights")?.setData({ type: "FeatureCollection", features });
+  }, [ready, selected, active, byCode]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const feature = selected ? byCode.get(selected) : undefined;
+    if (!ready || !map || !feature) return;
+    const point = centre(feature.geometry);
+    if (!map.getBounds().contains(point)) map.easeTo({ center: point });
+  }, [ready, selected, byCode]);
+
+  const startingPoint = (): string | null => {
+    if (selected && centresKm.has(selected)) return selected;
+    const mapCentre = mapRef.current?.getCenter();
+    return mapCentre ? nearest(toKm([mapCentre.lng, mapCentre.lat]), centresKm) : (collection.features[0]?.properties.code ?? null);
+  };
+
+  const moveTo = (code: string) => {
+    setCursor(code);
+    setAnnouncement(describe(code));
+    const map = mapRef.current;
+    const point: Point | undefined = centresLngLat.get(code);
+    if (map && point && !map.getBounds().contains(point)) map.easeTo({ center: point });
+  };
+
+  const onFocus = () => {
+    setFocused(true);
+    const code = cursor && centresKm.has(cursor) ? cursor : startingPoint();
+    if (code) moveTo(code);
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) return;
+    const map = mapRef.current;
+    if (ARROW_KEYS.includes(event.key)) {
+      event.preventDefault();
+      const from = cursor && centresKm.has(cursor) ? cursor : startingPoint();
+      if (!from) return;
+      const next = nextInDirection(from, event.key as ArrowKey, centresKm);
+      if (next) moveTo(next);
+      else {
+        setCursor(from);
+        setAnnouncement(t("mapNoMore"));
+      }
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      if (cursor) onSelect(cursor);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      onClose();
+    } else if (event.key === "+" || event.key === "=") {
+      event.preventDefault();
+      map?.zoomIn();
+    } else if (event.key === "-" || event.key === "_") {
+      event.preventDefault();
+      map?.zoomOut();
+    }
+  };
+
+  return (
+    <div className="map">
+      <div
+        ref={container}
+        className="map-canvas"
+        role="application"
+        aria-roledescription={t("mapRoleDescription")}
+        tabIndex={0}
+        aria-label={t("mapLabel")}
+        aria-describedby={`${id}-instructions`}
+        aria-busy={!ready}
+        onFocus={(event) => event.target === event.currentTarget && onFocus()}
+        onBlur={(event) => event.target === event.currentTarget && setFocused(false)}
+        onKeyDown={onKeyDown}
+      />
+      <p id={`${id}-instructions`} className={focused ? "map-instructions" : "visually-hidden"}>
+        {t("mapInstructions")}
+      </p>
+      <p role="status" className="visually-hidden">
+        {announcement}
+      </p>
+      {!ready && (
+        <p className="map-loading" aria-hidden="true">
+          {t("mapLoading")}
+        </p>
+      )}
+      <div className="map-zoom">
+        <button type="button" onClick={() => mapRef.current?.zoomIn()} aria-label={t("zoomIn")}>
+          +
+        </button>
+        <button type="button" onClick={() => mapRef.current?.zoomOut()} aria-label={t("zoomOut")}>
+          −
+        </button>
+      </div>
+    </div>
+  );
+}

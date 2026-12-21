@@ -1,28 +1,46 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App.tsx";
+import { stubApi } from "./test/api.ts";
+import { maps } from "./test/setup.ts";
 
 function visit(path: string) {
   window.history.replaceState(null, "", path);
   return render(<App />);
 }
 
+const lastMap = () => maps.at(-1);
+
+async function mapReady() {
+  const map = await screen.findByRole("application");
+  await waitFor(() => expect(map.getAttribute("aria-busy")).toBe("false"));
+  return map;
+}
+
+beforeEach(() => {
+  stubApi();
+});
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  maps.length = 0;
 });
 
 describe("App", () => {
-  it("renders the English page at /en", () => {
+  it("renders the English map page at /en", async () => {
     visit("/en");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Waar Is Mijn Fiets?");
-    expect(screen.getByText(/Bike and moped theft by neighbourhood/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "12,413 bike and moped thefts in the last 12 months, down 6.2%" })).toBeTruthy();
+    expect(screen.getByText("December 2025 to November 2026, compared with December 2024 to November 2025.")).toBeTruthy();
+    expect(screen.getByText("Source: CBS / Politie, table 47022NED, CC BY 4.0. Updated 17 December 2026.")).toBeTruthy();
     expect(document.documentElement.lang).toBe("en");
   });
 
-  it("renders the Dutch page at /nl", () => {
+  it("renders the Dutch map page at /nl", async () => {
     visit("/nl");
-    expect(screen.getByText(/Fiets- en brommerdiefstal per buurt/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "12.413 fiets- en brommerdiefstallen in de afgelopen 12 maanden, 6,2% minder" })).toBeTruthy();
+    expect(screen.getByText("december 2025 tot en met november 2026, vergeleken met december 2024 tot en met november 2025.")).toBeTruthy();
     expect(document.documentElement.lang).toBe("nl");
   });
 
@@ -37,6 +55,114 @@ describe("App", () => {
     visit("/");
     expect(window.location.pathname).toBe("/nl");
     expect(document.documentElement.lang).toBe("nl");
+  });
+});
+
+describe("loading and errors", () => {
+  it("shows a loading message until the data arrives", async () => {
+    visit("/en");
+    expect(screen.getByRole("status").textContent).toBe("Loading the theft figures…");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Bike and moped theft in Amsterdam");
+    await screen.findByRole("application");
+    expect(screen.queryByText("Loading the theft figures…")).toBeNull();
+  });
+
+  it("shows an error with a retry button that loads again", async () => {
+    vi.unstubAllGlobals();
+    let failing = true;
+    const fetch = stubApi((url) => failing && url === "/api/neighbourhoods");
+    visit("/en");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("The theft figures could not be loaded.");
+    failing = false;
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("application")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(fetch.mock.calls.filter(([url]) => url === "/api/neighbourhoods")).toHaveLength(2);
+    expect(fetch.mock.calls.filter(([url]) => url === "/api/summary")).toHaveLength(1);
+  });
+});
+
+describe("map", () => {
+  it("colours neighbourhoods by count with a legend that shows the class numbers", async () => {
+    visit("/en");
+    await mapReady();
+    const legend = screen.getByRole("figure", { name: "Thefts in the last 12 months" });
+    expect(within(legend).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["0 to 7", "8 to 19", "20 to 34", "35 to 59", "60 or more"]);
+    const levels = Object.fromEntries(lastMap()?.data.features.map((f) => [f.properties.code, f.properties.level]) ?? []);
+    expect(levels).toEqual({ BU0363AA01: 3, BU0363AA02: 1, BU0363AB01: 0, BU0363AD01: 4 });
+  });
+
+  it("switches to the rate per 1,000 residents and hatches small neighbourhoods", async () => {
+    visit("/en");
+    await mapReady();
+    fireEvent.click(screen.getByRole("radio", { name: "Per 1,000 residents" }));
+    const legend = screen.getByRole("figure", { name: "Thefts per 1,000 residents, last 12 months" });
+    expect(within(legend).getByText("Fewer than 200 residents, no rate")).toBeTruthy();
+    expect(within(legend).getByText(/^0\.0 to /)).toBeTruthy();
+    expect(screen.getByText(/Neighbourhoods with fewer than 200 residents are hatched/)).toBeTruthy();
+    const stationsplein = lastMap()?.data.features.find((f) => f.properties.code === "BU0363AD01");
+    expect(stationsplein?.properties.level).toBe(-1);
+  });
+
+  it("opens the panel with the keyboard and closes it with Escape", async () => {
+    visit("/en");
+    const map = await mapReady();
+    act(() => map.focus());
+    expect(screen.getByText(/Use the arrow keys/).className).toBe("map-instructions");
+    fireEvent.keyDown(map, { key: "ArrowRight" });
+    expect(screen.getByText("Planciusbuurt-Zuid: 12 thefts")).toBeTruthy();
+    fireEvent.keyDown(map, { key: "Enter" });
+    const panel = screen.getByRole("region", { name: "Planciusbuurt-Zuid" });
+    expect(within(panel).getByText("12 thefts")).toBeTruthy();
+    expect(within(panel).getByText("8.0 per 1,000 residents")).toBeTruthy();
+    expect(within(panel).getByText("Too few thefts to compare: under 30 in one of the two periods")).toBeTruthy();
+    expect(lastMap()?.highlights.map((h) => h.properties)).toEqual([
+      { code: "BU0363AA02", role: "selected" },
+      { code: "BU0363AA02", role: "cursor" },
+    ]);
+    fireEvent.keyDown(map, { key: "Escape" });
+    expect(screen.queryByRole("region", { name: "Planciusbuurt-Zuid" })).toBeNull();
+  });
+
+  it("announces when there is nothing in that direction and zooms with + and -", async () => {
+    visit("/en");
+    const map = await mapReady();
+    act(() => map.focus());
+    fireEvent.keyDown(map, { key: "ArrowUp" });
+    expect(screen.getByText("No more neighbourhoods in that direction.")).toBeTruthy();
+    fireEvent.keyDown(map, { key: "+" });
+    fireEvent.keyDown(map, { key: "-" });
+    expect(lastMap()?.zoomIn).toHaveBeenCalledTimes(1);
+    expect(lastMap()?.zoomOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the panel on click and shows the Dutch labels", async () => {
+    visit("/nl");
+    await mapReady();
+    act(() => lastMap()?.handlers.get("click:no-rate")?.({ features: [{ properties: { code: "BU0363AD01" } }] }));
+    const panel = screen.getByRole("region", { name: "Stationsplein e.o." });
+    expect(within(panel).getByText("94 diefstallen")).toBeTruthy();
+    expect(within(panel).getByText("Geen cijfer per inwoner: minder dan 200 inwoners")).toBeTruthy();
+    expect(within(panel).getByText("Stabiel: minder dan 5% verschil met de 12 maanden ervoor")).toBeTruthy();
+    fireEvent.click(within(panel).getByRole("button", { name: "Sluiten" }));
+    expect(screen.queryByRole("region", { name: "Stationsplein e.o." })).toBeNull();
+    expect(document.activeElement?.getAttribute("role")).toBe("application");
+  });
+
+  it("lists every neighbourhood in a table, most thefts first", async () => {
+    visit("/en");
+    await screen.findByRole("application");
+    const table = screen.getByRole("table");
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows.map((row) => within(row).getByRole("rowheader").textContent)).toEqual([
+      "Stationsplein e.o.",
+      "Planciusbuurt-Noord",
+      "Planciusbuurt-Zuid",
+      "Westelijke Eilanden",
+    ]);
+    expect(rows[0]?.textContent).toContain("Under 200 residents");
+    expect(rows[1]?.textContent).toContain("Down 33.3%");
   });
 });
 

@@ -15,3 +15,4 @@ export {
   type Trend,
   type Window,
 } from "./stats.ts";
+export type { Change, ErrorResponse, NeighbourhoodSummary, NeighbourhoodsResponse, PeriodWindow, SeriesResponse, SummaryResponse } from "./api.ts";

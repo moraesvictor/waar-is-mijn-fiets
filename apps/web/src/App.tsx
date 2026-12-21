@@ -3,6 +3,7 @@ import { I18nProvider } from "./i18n/I18nProvider.tsx";
 import { useI18n } from "./i18n/context.ts";
 import { localeFromPath, localizedPath, preferredLocale } from "./i18n/locales.ts";
 import { LanguageSwitch } from "./LanguageSwitch.tsx";
+import { MapPage } from "./pages/MapPage.tsx";
 import { navigate, usePathname } from "./router.ts";
 
 function Page() {
@@ -14,9 +15,7 @@ function Page() {
         <LanguageSwitch />
       </header>
       <main>
-        <h1>{t("siteTitle")}</h1>
-        <p>{t("siteDescription")}</p>
-        <p className="muted">{t("workInProgress")}</p>
+        <MapPage />
       </main>
     </>
   );

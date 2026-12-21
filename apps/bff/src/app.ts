@@ -1,8 +1,91 @@
-import { Hono } from "hono";
+import { isAmsterdamNeighbourhoodCode, type ErrorResponse } from "@fiets/core";
+import { Hono, type Context, type MiddlewareHandler } from "hono";
+import { compress } from "hono/compress";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { CACHE_DATA, etagFor, etagForEncoding, matchingEtag, NO_STORE, VARY } from "./cache.ts";
+import type { Data } from "./data.ts";
 
-export function createApp() {
-  const app = new Hono();
-  app.get("/health", (c) => c.json({ status: "ok" }));
+export interface DataSource {
+  current: () => Data | null;
+}
+
+export const RETRY_WITHOUT_DATA_S = 60;
+
+const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "no-referrer",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+};
+
+export interface AppOptions {
+  onError?: (error: unknown, c: Context) => void;
+}
+
+const fail = (c: Context, status: ContentfulStatusCode, error: string, message: string, headers: Record<string, string> = {}) =>
+  c.json<ErrorResponse>({ error, message }, status, headers);
+
+export function createApp(source: DataSource | Data, { onError = () => undefined }: AppOptions = {}) {
+  const data: DataSource = "current" in source ? source : { current: () => source };
+  const app = new Hono<{ Variables: { data: Data } }>();
+
+  const finalHeaders: MiddlewareHandler = async (c, next) => {
+    await next();
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) c.res.headers.set(name, value);
+    if (c.res.status >= 400) {
+      c.res.headers.delete("ETag");
+      c.res.headers.set("Cache-Control", NO_STORE);
+      return;
+    }
+    if (!c.res.headers.has("Cache-Control")) c.res.headers.set("Cache-Control", NO_STORE);
+    const etag = etagForEncoding(c.res.headers.get("ETag"), c.res.headers.get("Content-Encoding"));
+    if (etag) c.res.headers.set("ETag", etag);
+  };
+
+  const requireData: MiddlewareHandler<{ Variables: { data: Data } }> = async (c, next) => {
+    const current = data.current();
+    if (!current) return fail(c, 503, "unavailable", "The data is not loaded yet. Try again later.", { "Retry-After": String(RETRY_WITHOUT_DATA_S) });
+    c.set("data", current);
+    return next();
+  };
+
+  const notModified = (c: Context<{ Variables: { data: Data } }>) => {
+    const etag = etagFor(c.get("data").version, c.req.path);
+    c.header("Cache-Control", CACHE_DATA);
+    c.header("Vary", VARY);
+    const matched = matchingEtag(c.req.header("if-none-match"), etag);
+    c.header("ETag", matched ?? etag);
+    return matched !== null;
+  };
+
+  app.use(finalHeaders);
+  app.use(compress());
+  app.get("/health", (c) => c.json({ status: "ok", dataReady: data.current() !== null }));
+  app.use("/api/*", requireData);
+
+  app.get("/api/summary", (c) => (notModified(c) ? c.body(null, 304) : c.json(c.get("data").summary)));
+
+  app.get("/api/neighbourhoods", (c) => (notModified(c) ? c.body(null, 304) : c.json(c.get("data").neighbourhoods)));
+
+  app.get("/api/neighbourhoods/:code/series", (c) => {
+    const code = c.req.param("code");
+    if (!isAmsterdamNeighbourhoodCode(code)) return fail(c, 400, "invalid_code", `"${code}" is not an Amsterdam neighbourhood code, such as BU0363AA01.`);
+    const series = c.get("data").series(code);
+    if (!series) return fail(c, 404, "not_found", `Neighbourhood ${code} does not exist.`);
+    return notModified(c) ? c.body(null, 304) : c.json(series);
+  });
+
+  app.get("/api/map", (c) => {
+    if (notModified(c)) return c.body(null, 304);
+    return c.body(c.get("data").map, 200, { "Content-Type": "application/json; charset=utf-8" });
+  });
+
+  app.notFound((c) => fail(c, 404, "not_found", `No route for ${c.req.method} ${c.req.path}.`));
+  app.onError((error, c) => {
+    onError(error, c);
+    return fail(c, 500, "internal", "Something went wrong on the server.");
+  });
+
   return app;
 }
 
