@@ -18,9 +18,30 @@ Requires Node 22 and pnpm 11.
 
 ```sh
 pnpm i
+pnpm pipeline
 pnpm dev
 pnpm test
 ```
+
+`pnpm pipeline` writes `data/out/` (see `apps/pipeline/README.md`). `pnpm dev` starts the BFF on http://localhost:3011 and the site on http://localhost:5182, which proxies `/api` to the BFF.
+
+## BFF
+
+| route | |
+| --- | --- |
+| `GET /api/summary` | city total of the last 12 months (the `GM0363` row) against the previous 12, periods and table modified date |
+| `GET /api/neighbourhoods` | every neighbourhood with residents, last and previous 12 months, change and rate per 1,000 residents (`null` under 200 residents) |
+| `GET /api/neighbourhoods/:code/series` | monthly counts since 2012; 400 for an invalid code, 404 for an unknown one |
+| `GET /api/map` | the neighbourhood TopoJSON |
+
+Responses carry an `ETag` based on the table modified date and answer `304` to `If-None-Match`. Errors are JSON: `{ "error": "not_found", "message": "..." }`.
+
+| variable | default | |
+| --- | --- | --- |
+| `PORT` | `3011` | BFF port |
+| `FIETS_DB` | `data/out/fiets.duckdb` | DuckDB file written by the pipeline |
+| `FIETS_MAP` | `neighbourhoods-<map year>.topojson` next to the database | TopoJSON served by `/api/map` |
+| `FIETS_BFF_URL` | `http://localhost:3011` | where the Vite dev server proxies `/api` |
 
 ## Data releases
 

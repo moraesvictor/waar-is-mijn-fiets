@@ -22,4 +22,11 @@ export default tseslint.config(
     files: ["apps/web/**/*.tsx"],
     ...jsxA11y.flatConfigs.strict,
   },
+  {
+    files: ["apps/web/src/map/NeighbourhoodMap.tsx"],
+    rules: {
+      "jsx-a11y/no-noninteractive-element-interactions": "off",
+      "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["application"], tags: [] }],
+    },
+  },
 );

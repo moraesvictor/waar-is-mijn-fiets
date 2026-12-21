@@ -1,0 +1,46 @@
+import type { NeighbourhoodSummary } from "@fiets/core";
+import { useEffect, useId, useRef } from "react";
+import { useI18n } from "../i18n/context.ts";
+import { changeLabel, rateLabel } from "./labels.ts";
+
+interface Props {
+  neighbourhood: NeighbourhoodSummary;
+  onClose: () => void;
+}
+
+export function NeighbourhoodPanel({ neighbourhood, onClose }: Props) {
+  const i18n = useI18n();
+  const { t, plural } = i18n;
+  const heading = useId();
+
+  const section = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !(event.target instanceof Node) || !section.current?.contains(event.target)) return;
+      event.preventDefault();
+      onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  return (
+    <section ref={section} className="panel" aria-labelledby={heading}>
+      <div className="panel-header">
+        <h2 id={heading}>{neighbourhood.name}</h2>
+        <button type="button" className="button-secondary" onClick={onClose}>
+          {t("panelClose")}
+        </button>
+      </div>
+      <p className="panel-count">
+        <strong>{plural("thefts", neighbourhood.last)}</strong> {t("panelLastTwelveMonths")}
+      </p>
+      <ul className="panel-facts">
+        <li>{rateLabel(i18n, neighbourhood.rate)}</li>
+        <li>{changeLabel(i18n, neighbourhood.change)}</li>
+        <li className="muted">{neighbourhood.residents === null ? t("residentsUnknown") : plural("residents", neighbourhood.residents)}</li>
+      </ul>
+    </section>
+  );
+}
