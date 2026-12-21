@@ -1,19 +1,18 @@
 import type { NeighbourhoodSummary } from "@fiets/core";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, type RefObject } from "react";
 import { useI18n } from "../i18n/context.ts";
 import { changeLabel, rateLabel } from "./labels.ts";
 
 interface Props {
   neighbourhood: NeighbourhoodSummary;
   onClose: () => void;
+  ref: RefObject<HTMLElement | null>;
 }
 
-export function NeighbourhoodPanel({ neighbourhood, onClose }: Props) {
+export function NeighbourhoodPanel({ neighbourhood, onClose, ref: section }: Props) {
   const i18n = useI18n();
   const { t, plural } = i18n;
   const heading = useId();
-
-  const section = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -23,7 +22,7 @@ export function NeighbourhoodPanel({ neighbourhood, onClose }: Props) {
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  }, [onClose, section]);
 
   return (
     <section ref={section} className="panel" aria-labelledby={heading}>
