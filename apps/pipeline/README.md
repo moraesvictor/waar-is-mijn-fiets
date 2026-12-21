@@ -8,6 +8,8 @@ pnpm pipeline
 
 Requires Node 22 and network access. A run takes about 30 seconds with an empty cache and a few seconds after that.
 
+Every download prefers IPv4 (CI runners often have no IPv6 route) and is tried up to 6 times. Network errors (`fetch failed`, `ETIMEDOUT`, `ECONNRESET`, `ENETUNREACH`, `EAI_AGAIN` and similar), 429 and 5xx wait 2, 4, 8, 16 and 30 seconds with jitter (between 30 seconds and a minute in total), or the `Retry-After` the server sends. Other 4xx fail at once. Each retry is logged with the host, the attempt and the reason, and the final error names the host and the last cause.
+
 ## What it does
 
 1. Reads the table info of CBS table 47022NED (modified date and the neighbourhood division in use).
