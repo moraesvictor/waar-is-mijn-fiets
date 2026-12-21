@@ -8,7 +8,7 @@ pnpm monorepo with TypeScript everywhere:
 
 - `apps/web`: Vite + React
 - `apps/bff`: Hono on Node
-- `apps/pipeline`: Node scripts that will prepare the data
+- `apps/pipeline`: Node scripts that prepare the data (`pnpm pipeline`, see `apps/pipeline/README.md`)
 - `packages/core`: shared types and rules
 - Vitest for tests, ESLint with `jsx-a11y` and `react-hooks`
 
