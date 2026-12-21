@@ -86,7 +86,21 @@ export interface Messages {
   thefts: PluralMessage;
   residents: PluralMessage;
   mapHeading: string;
-  headline: Record<Trend, string>;
+  cityHeading: string;
+  cityRegistered: string;
+  mapHint: string;
+  underReporting: string;
+  underReportingLink: string;
+  seeAsTable: string;
+  share: string;
+  shareCopied: string;
+  shareFailed: string;
+  sheetExpand: string;
+  sheetCollapse: string;
+  locate: string;
+  locateFound: string;
+  locateOutside: string;
+  locateError: string;
   headlinePeriod: string;
   source: string;
   loading: string;
@@ -169,13 +183,22 @@ const en: Messages = {
   languageName: { en: "English", nl: "Nederlands" },
   thefts: { one: "{count} theft", other: "{count} thefts" },
   residents: { one: "{count} resident", other: "{count} residents" },
-  mapHeading: "Bike and moped theft in Amsterdam",
-  headline: {
-    down: "{count} bike and moped thefts in the last 12 months, down {percent}",
-    up: "{count} bike and moped thefts in the last 12 months, up {percent}",
-    stable: "{count} bike and moped thefts in the last 12 months, about the same as the year before",
-    insufficient: "{count} bike and moped thefts in the last 12 months",
-  },
+  mapHeading: "Where bikes and mopeds are stolen",
+  cityHeading: "Amsterdam, whole city",
+  cityRegistered: "bike and moped thefts registered in the last 12 months",
+  mapHint: "Tap or click a neighbourhood on the map to see its figures.",
+  underReporting: "Many bike thefts are never reported to the police, so these numbers are below reality.",
+  underReportingLink: "Understand the data",
+  seeAsTable: "See as table",
+  share: "Share",
+  shareCopied: "Link copied",
+  shareFailed: "The link could not be copied. Copy it from the address bar.",
+  sheetExpand: "Expand the summary panel",
+  sheetCollapse: "Collapse the summary panel",
+  locate: "Show my location",
+  locateFound: "Showing your location on the map.",
+  locateOutside: "Your location is outside the map area.",
+  locateError: "Your location could not be found.",
   headlinePeriod: "{from} to {to}, compared with {previousFrom} to {previousTo}.",
   source: "Source: CBS / Politie, table 47022NED, CC BY 4.0. Updated {date}.",
   loading: "Loading the theft figures…",
@@ -337,13 +360,22 @@ const nl: Messages = {
   languageName: { en: "English", nl: "Nederlands" },
   thefts: { one: "{count} diefstal", other: "{count} diefstallen" },
   residents: { one: "{count} inwoner", other: "{count} inwoners" },
-  mapHeading: "Fiets- en brommerdiefstal in Amsterdam",
-  headline: {
-    down: "{count} fiets- en brommerdiefstallen in de afgelopen 12 maanden, {percent} minder",
-    up: "{count} fiets- en brommerdiefstallen in de afgelopen 12 maanden, {percent} meer",
-    stable: "{count} fiets- en brommerdiefstallen in de afgelopen 12 maanden, ongeveer evenveel als het jaar ervoor",
-    insufficient: "{count} fiets- en brommerdiefstallen in de afgelopen 12 maanden",
-  },
+  mapHeading: "Waar fietsen en brommers worden gestolen",
+  cityHeading: "Amsterdam, hele stad",
+  cityRegistered: "fiets- en brommerdiefstallen geregistreerd in de afgelopen 12 maanden",
+  mapHint: "Tik of klik op een buurt op de kaart om de cijfers te zien.",
+  underReporting: "Veel fietsdiefstallen worden nooit bij de politie gemeld, dus deze cijfers liggen lager dan de werkelijkheid.",
+  underReportingLink: "Meer over de cijfers",
+  seeAsTable: "Bekijk als tabel",
+  share: "Delen",
+  shareCopied: "Link gekopieerd",
+  shareFailed: "De link kon niet worden gekopieerd. Kopieer hem uit de adresbalk.",
+  sheetExpand: "Paneel met de samenvatting uitklappen",
+  sheetCollapse: "Paneel met de samenvatting inklappen",
+  locate: "Toon mijn locatie",
+  locateFound: "Je locatie staat nu op de kaart.",
+  locateOutside: "Je locatie ligt buiten het kaartgebied.",
+  locateError: "Je locatie kon niet worden gevonden.",
   headlinePeriod: "{from} tot en met {to}, vergeleken met {previousFrom} tot en met {previousTo}.",
   source: "Bron: CBS / Politie, tabel 47022NED, CC BY 4.0. Bijgewerkt op {date}.",
   loading: "Diefstalcijfers laden…",

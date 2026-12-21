@@ -1,4 +1,5 @@
 import "@fontsource-variable/roboto";
+import "./styles/tokens.css";
 import "./global.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

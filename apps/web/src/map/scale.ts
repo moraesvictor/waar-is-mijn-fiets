@@ -1,5 +1,6 @@
 export const ORANGES = ["#feedde", "#fdbe85", "#fd8d3c", "#e6550d", "#a63603"] as const;
-export const FILL_OPACITY = 0.8;
+export const FILL_OPACITY = 0.6;
+export const MAP_LAND = "#f4f4f2";
 export const NO_RATE = -1;
 
 export interface Scale {
@@ -62,3 +63,16 @@ export function colourFor(level: number, levels: number): string {
   const index = Math.round((level * (ORANGES.length - 1)) / (levels - 1));
   return ORANGES[index] ?? ORANGES[0];
 }
+
+function channels(hex: string): number[] {
+  const value = hex.replace("#", "");
+  return [0, 2, 4].map((i) => parseInt(value.slice(i, i + 2), 16));
+}
+
+export function blend(colour: string, base: string, opacity: number): string {
+  const top = channels(colour);
+  const bottom = channels(base);
+  return `#${top.map((c, i) => Math.round(c * opacity + (bottom[i] ?? 0) * (1 - opacity)).toString(16).padStart(2, "0")).join("")}`;
+}
+
+export const seenColour = (colour: string) => blend(colour, MAP_LAND, FILL_OPACITY);

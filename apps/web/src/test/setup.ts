@@ -6,6 +6,20 @@ interface Highlight {
   properties: { code: string; role: string };
 }
 
+export const geolocations: FakeGeolocate[] = [];
+
+export class FakeGeolocate {
+  handlers = new Map<string, () => void>();
+  trigger = vi.fn(() => true);
+  constructor() {
+    geolocations.push(this);
+  }
+  on(type: string, handler: () => void) {
+    this.handlers.set(type, handler);
+    return this;
+  }
+}
+
 export class FakeMap {
   canvas = document.createElement("canvas");
   container: HTMLElement;
@@ -23,7 +37,10 @@ export class FakeMap {
     container.appendChild(this.canvas);
     maps.push(this);
   }
-  addControl() {}
+  controls: unknown[] = [];
+  addControl(control: unknown) {
+    this.controls.push(control);
+  }
   addImage() {}
   addSource() {}
   addLayer(layer: FakeMap["layers"][number]) {
@@ -36,11 +53,14 @@ export class FakeMap {
   once(_: string, onLoad: () => void) {
     onLoad();
   }
+  getContainer() {
+    return this.container;
+  }
   getCanvas() {
     return this.canvas;
   }
   getStyle() {
-    return { layers: [{ id: "label", type: "symbol" }] };
+    return { layers: [{ id: "background", type: "background" }, { id: "water", type: "fill" }, { id: "label", type: "symbol" }] };
   }
   getZoom() {
     return 10;
@@ -69,4 +89,4 @@ export class FakeMap {
 
 vi.mock("maplibre-gl/dist/maplibre-gl-worker.mjs?url", () => ({ default: "" }));
 vi.mock("maplibre-gl/dist/maplibre-gl.css", () => ({}));
-vi.mock("maplibre-gl", () => ({ Map: FakeMap, AttributionControl: vi.fn(), setWorkerUrl: () => undefined }));
+vi.mock("maplibre-gl", () => ({ Map: FakeMap, AttributionControl: vi.fn(), GeolocateControl: FakeGeolocate, setWorkerUrl: () => undefined }));

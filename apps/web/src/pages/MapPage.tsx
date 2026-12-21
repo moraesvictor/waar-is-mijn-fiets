@@ -1,13 +1,19 @@
 import { parsePeriod, RATE_MIN_RESIDENTS, type NeighbourhoodsResponse, type SummaryResponse } from "@fiets/core";
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import type { Topology } from "topojson-specification";
 import { useResource } from "../api.ts";
 import { useDocumentTitle } from "../documentTitle.ts";
 import { useI18n, type I18n } from "../i18n/context.ts";
 import { toFeatures } from "../map/geometry.ts";
 import { Legend } from "../map/Legend.tsx";
-import { buildScale, classRanges, colourFor, NO_RATE } from "../map/scale.ts";
-import { rateLabel } from "./labels.ts";
+import { buildScale, classRanges, colourFor, NO_RATE, seenColour } from "../map/scale.ts";
+import { Callout } from "../components/Callout.tsx";
+import { Icon } from "../icons/Icon.tsx";
+import { Link } from "../Link.tsx";
+import { useMediaQuery } from "../mediaQuery.ts";
+import { routePath } from "../router.ts";
+import { shareLink } from "../share.ts";
+import { changeLabel, rateLabel } from "./labels.ts";
 import { NeighbourhoodPanel } from "./NeighbourhoodPanel.tsx";
 import { NeighbourhoodTable } from "./NeighbourhoodTable.tsx";
 
@@ -20,31 +26,35 @@ function periodLabel(i18n: I18n, period: string): string {
   return parsed ? i18n.monthYear(parsed.year, parsed.month) : period;
 }
 
-function Headline({ summary }: { summary: SummaryResponse | null }) {
+function CitySummary({ summary, loading }: { summary: SummaryResponse | null; loading: boolean }) {
   const i18n = useI18n();
-  const { t, byTrend, integer, percent } = i18n;
+  const { t, integer } = i18n;
+  const heading = useId();
   const city = summary?.city;
+  if (!city && !loading) return null;
   return (
-    <>
-      <h1 tabIndex={-1}>
-        {city
-          ? byTrend("headline", city.trend, {
-              count: integer(city.last.thefts),
-              percent: percent(Math.abs(city.changePercent ?? 0) / 100),
-            })
-          : t("mapHeading")}
-      </h1>
-      {city && (
-        <p className="headline-period">
-          {t("headlinePeriod", {
-            from: periodLabel(i18n, city.last.from),
-            to: periodLabel(i18n, city.last.to),
-            previousFrom: periodLabel(i18n, city.previous.from),
-            previousTo: periodLabel(i18n, city.previous.to),
-          })}
-        </p>
+    <section className="city-card" aria-labelledby={heading} aria-busy={!city}>
+      <h2 id={heading}>{t("cityHeading")}</h2>
+      {city ? (
+        <>
+          <p className="city-figure">
+            <strong>{integer(city.last.thefts)}</strong> <span>{t("cityRegistered")}</span>
+          </p>
+          <p className="city-change">{changeLabel(i18n, { percent: city.changePercent, trend: city.trend })}</p>
+          <p className="city-period">
+            {t("headlinePeriod", {
+              from: periodLabel(i18n, city.last.from),
+              to: periodLabel(i18n, city.last.to),
+              previousFrom: periodLabel(i18n, city.previous.from),
+              previousTo: periodLabel(i18n, city.previous.to),
+            })}
+          </p>
+          <p className="city-hint">{t("mapHint")}</p>
+        </>
+      ) : (
+        <p role="status">{t("loading")}</p>
       )}
-    </>
+    </section>
   );
 }
 
@@ -55,18 +65,69 @@ function ViewSwitch({ view, onChange }: { view: View; onChange: (view: View) => 
     ["rate", t("viewRate")],
   ];
   return (
-    <fieldset className="view-switch">
+    <fieldset className="chip-group">
       <legend>{t("viewLabel")}</legend>
-      <div className="view-switch-options">
+      <div className="chips">
         {options.map(([value, label]) => (
-          <label key={value}>
+          <label key={value} className="chip">
             <input type="radio" name="view" value={value} checked={view === value} onChange={() => onChange(value)} />
+            {view === value && <Icon name="check" size={18} />}
             <span>{label}</span>
           </label>
         ))}
       </div>
     </fieldset>
   );
+}
+
+const lowScreen = () => typeof window.matchMedia === "function" && window.matchMedia("(max-width: 1023px) and (max-height: 740px)").matches;
+
+function useSheet(selected: string | null) {
+  const [collapsed, setCollapsed] = useState(lowScreen);
+  const [seen, setSeen] = useState(selected);
+  const [restore, setRestore] = useState(collapsed);
+  if (seen !== selected) {
+    setSeen(selected);
+    if (selected && seen === null) {
+      setRestore(collapsed);
+      setCollapsed(true);
+    } else if (!selected) setCollapsed(restore);
+  }
+  const start = useRef<number | null>(null);
+  const dragged = useRef(false);
+  const handle = {
+    onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      start.current = event.clientY;
+      dragged.current = false;
+    },
+    onPointerUp: (event: PointerEvent<HTMLButtonElement>) => {
+      if (start.current === null) return;
+      const distance = event.clientY - start.current;
+      start.current = null;
+      if (Math.abs(distance) < 24) return;
+      dragged.current = true;
+      setCollapsed(distance > 0);
+    },
+    onClick: () => {
+      if (dragged.current) {
+        dragged.current = false;
+        return;
+      }
+      setCollapsed((value) => !value);
+    },
+  };
+  return { collapsed, handle };
+}
+
+function useNotice(): [string, (text: string) => void] {
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 4000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  return [notice, setNotice];
 }
 
 function LoadError({ onRetry }: { onRetry: () => void }) {
@@ -93,6 +154,10 @@ export function MapPage() {
   const [view, setView] = useState<View>("count");
   const [selected, setSelected] = useState<string | null>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const sheet = useSheet(selected);
+  const contentId = useId();
+  const wide = useMediaQuery("(min-width: 1024px)", true);
+  const [notice, notify] = useNotice();
   const panel = useRef<HTMLElement>(null);
 
   const failed = [summary, list, topology].some((r) => r.status === "error");
@@ -150,45 +215,77 @@ export function MapPage() {
 
   const current = selected ? byCode.get(selected) : undefined;
   const format = view === "count" ? integer : (value: number) => decimal(value);
+  const legendColours = useMemo(() => colours.map(seenColour), [colours]);
+  const legend = list.status === "ready" && (
+    <Legend title={view === "count" ? t("legendCount") : t("legendRate")} ranges={ranges} colours={legendColours} format={format} showNoRate={view === "rate"} />
+  );
+
+  const share = async () => {
+    const result = await shareLink({ title: t("siteTitle"), url: window.location.href });
+    if (result === "copied") notify(t("shareCopied"));
+    if (result === "failed") notify(t("shareFailed"));
+  };
+
+  const loading = !failed && summary.status === "loading";
 
   return (
-    <div className="map-page">
-      <section className="intro">
-        <Headline summary={summary.status === "ready" ? summary.data : null} />
-        {failed && <LoadError onRetry={retry} />}
-        {!failed && (summary.status === "loading" || list.status === "loading" || topology.status === "loading") && (
-          <p className="state" role="status">
-            {t("loading")}
-          </p>
-        )}
-      </section>
-      {list.status === "ready" && (
-        <div className="switch-area">
-          <ViewSwitch view={view} onChange={setView} />
+    <>
+      <div className="map-page" data-sheet={sheet.collapsed ? "collapsed" : "open"}>
+        <div className="map-column">
+          <button type="button" className="sheet-handle" aria-expanded={!sheet.collapsed} aria-controls={contentId} aria-label={sheet.collapsed ? t("sheetExpand") : t("sheetCollapse")} {...sheet.handle}>
+            <span aria-hidden="true" />
+          </button>
+          <h1 tabIndex={-1} className="column-title">
+            {t("mapHeading")}
+          </h1>
+          <div id={contentId} className="column-content">
+            {failed && <LoadError onRetry={retry} />}
+            {list.status === "ready" && (
+              <div className="column-group">
+                <ViewSwitch view={view} onChange={setView} />
+                {view === "rate" && <p className="column-note">{t("rateNote", { count: integer(RATE_MIN_RESIDENTS) })}</p>}
+              </div>
+            )}
+            <div className="column-group">
+              <CitySummary summary={summary.status === "ready" ? summary.data : null} loading={loading} />
+              <Callout>
+                {t("underReporting")}{" "}
+                <Link href={routePath(i18n.locale, "about")}>{t("underReportingLink")}</Link>
+              </Callout>
+            </div>
+            {!wide && legend && <div className="column-group column-legend">{legend}</div>}
+            {summary.status === "ready" && <p className="source">{t("source", { date: i18n.date(summary.data.tableModified) })}</p>}
+          </div>
         </div>
-      )}
-      <div className="map-stage" ref={stage}>
-        {collection && list.status === "ready" && (
-          <Suspense fallback={<p className="map-loading">{t("mapLoading")}</p>}>
-            <NeighbourhoodMap collection={collection} levels={levels} colours={colours} selected={selected} onSelect={setSelected} onClose={close} describe={describe} overlay={panel} />
-          </Suspense>
-        )}
-        {current && <NeighbourhoodPanel ref={panel} neighbourhood={current} onClose={closeAndFocusMap} />}
-      </div>
-      {list.status === "ready" && (
-        <div className="legend-area">
-          <Legend title={view === "count" ? t("legendCount") : t("legendRate")} ranges={ranges} colours={colours} format={format} showNoRate={view === "rate"} />
+        <div className="map-stage" ref={stage}>
+          {collection && list.status === "ready" && (
+            <Suspense fallback={<p className="map-loading">{t("mapLoading")}</p>}>
+              <NeighbourhoodMap collection={collection} levels={levels} colours={colours} selected={selected} onSelect={setSelected} onClose={close} describe={describe} overlay={panel} />
+            </Suspense>
+          )}
+          {!collection && !failed && <p className="map-loading">{t("mapLoading")}</p>}
+          {current && <NeighbourhoodPanel ref={panel} neighbourhood={current} onClose={closeAndFocusMap} />}
+          {wide && legend && <div className="map-legend">{legend}</div>}
         </div>
-      )}
-      <div className="about-area">
-        {list.status === "ready" && view === "rate" && <p className="note">{t("rateNote", { count: integer(RATE_MIN_RESIDENTS) })}</p>}
-        {summary.status === "ready" && <p className="source">{t("source", { date: i18n.date(summary.data.tableModified) })}</p>}
+        <div className="column-actions">
+          <Link className="action-button" href={routePath(i18n.locale, "ranking")}>
+            <Icon name="list" size={20} />
+            {t("seeAsTable")}
+          </Link>
+          <button type="button" className="action-button" onClick={() => void share()}>
+            <Icon name="share" size={20} />
+            {t("share")}
+          </button>
+        </div>
+        <p role="status" className="toast">
+          {notice}
+        </p>
       </div>
       {list.status === "ready" && (
         <section className="table-section">
           <NeighbourhoodTable neighbourhoods={neighbourhoods} />
         </section>
       )}
-    </div>
+    </>
   );
 }
