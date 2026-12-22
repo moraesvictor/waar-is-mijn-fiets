@@ -1,0 +1,21 @@
+{
+  "name": "@fiets/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "site": "node src/serve.ts",
+    "e2e": "playwright test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@fiets/bff": "workspace:*",
+    "@fiets/core": "workspace:*",
+    "@fiets/web": "workspace:*",
+    "@playwright/test": "1.66.1",
+    "@types/node": "^26.6.6",
+    "typescript": "~6.0.3",
+    "vite": "^8.3.8"
+  }
+}
