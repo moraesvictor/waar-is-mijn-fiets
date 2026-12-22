@@ -14,6 +14,25 @@ export function usePathname(): string {
   return useSyncExternalStore(subscribe, currentPath, currentPath);
 }
 
+function currentSearch(): string {
+  return window.location.search;
+}
+
+export function useSearch(): string {
+  return useSyncExternalStore(subscribe, currentSearch, currentSearch);
+}
+
+export function replaceSearchParam(name: string, value: string | null): void {
+  const params = new URLSearchParams(window.location.search);
+  if (value === null) params.delete(name);
+  else params.set(name, value);
+  const query = params.toString();
+  const url = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+  if (url === `${window.location.pathname}${window.location.search}${window.location.hash}`) return;
+  window.history.replaceState(window.history.state, "", url);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
 export function navigate(path: string, options: { replace?: boolean } = {}): void {
   const url = `${path}${window.location.search}${window.location.hash}`;
   if (options.replace) window.history.replaceState(null, "", url);
