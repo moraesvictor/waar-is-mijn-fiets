@@ -166,8 +166,8 @@ describe("about page", () => {
   it("explains the data in Dutch", async () => {
     visit("/nl/about");
     expect(screen.getByRole("heading", { level: 1, name: "Over de data" })).toBeTruthy();
-    expect(await screen.findByText("Laatste update van de brontabel: 17 december 2026. Maandcijfers van januari 2012 tot en met november 2026.")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 2, name: "Alleen gemelde diefstallen" })).toBeTruthy();
+    expect(await screen.findByText("De brontabel is voor het laatst bijgewerkt op 17 december 2026. Maandcijfers van januari 2012 tot en met november 2026.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Alleen geregistreerde diefstallen" })).toBeTruthy();
     expect(screen.getByText(/fiets- en brommerdiefstal\./)).toBeTruthy();
     expect(document.title).toBe("Over de data | Waar Is Mijn Fiets?");
   });

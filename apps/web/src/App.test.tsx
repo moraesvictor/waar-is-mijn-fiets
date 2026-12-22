@@ -48,8 +48,8 @@ describe("App", () => {
     const card = await screen.findByRole("region", { name: "Amsterdam, hele stad" });
     await waitFor(() => expect(card.getAttribute("aria-busy")).toBe("false"));
     expect(card.querySelector(".city-figure strong")?.textContent).toBe("12.413");
-    expect(within(card).getByText("fiets- en brommerdiefstallen geregistreerd in de afgelopen 12 maanden")).toBeTruthy();
-    expect(within(card).getByText("6,2% minder dan de 12 maanden ervoor")).toBeTruthy();
+    expect(within(card).getByText("geregistreerde fiets- en brommerdiefstallen in de afgelopen 12 maanden")).toBeTruthy();
+    expect(within(card).getByText("6,2% minder dan in de 12 maanden ervoor")).toBeTruthy();
     expect(within(card).getByText("december 2025 tot en met november 2026, vergeleken met december 2024 tot en met november 2025.")).toBeTruthy();
     expect(document.documentElement.lang).toBe("nl");
   });
@@ -194,7 +194,7 @@ describe("map", () => {
     act(() => lastMap()?.handlers.get("click:no-rate")?.({ features: [{ properties: { code: "BU0363AD01" } }] }));
     const panel = screen.getByRole("region", { name: "Stationsplein e.o." });
     expect(within(panel).getByText("94 diefstallen")).toBeTruthy();
-    expect(within(panel).getByText("Geen cijfer per inwoner: minder dan 200 inwoners")).toBeTruthy();
+    expect(within(panel).getByText("Geen cijfer per 1.000 inwoners: minder dan 200 inwoners")).toBeTruthy();
     expect(within(panel).getByText("Stabiel: minder dan 5% verschil met de 12 maanden ervoor")).toBeTruthy();
     fireEvent.click(within(panel).getByRole("button", { name: "Sluiten" }));
     expect(screen.queryByRole("region", { name: "Stationsplein e.o." })).toBeNull();
