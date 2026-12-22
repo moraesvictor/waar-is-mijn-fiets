@@ -4,6 +4,7 @@ import { useResource } from "../api.ts";
 import { useDocumentTitle } from "../documentTitle.ts";
 import { TrendChart } from "../chart/TrendChart.tsx";
 import { ChangeBadge } from "../components/ChangeBadge.tsx";
+import { LoadError } from "../components/LoadError.tsx";
 import { StolenGuideLink } from "../components/StolenGuideLink.tsx";
 import { useI18n, type I18n } from "../i18n/context.ts";
 import { formatOrdinal } from "../i18n/format.ts";
@@ -111,19 +112,10 @@ function Detail({ code }: { code: string }) {
     return (
       <DetailFrame heading={t("tableNeighbourhood")} code={code}>
         {failed ? (
-          <div className="state state-error" role="alert">
-            <p>{t("loadError")}</p>
-            <button
-              type="button"
-              className="button-primary"
-              onClick={() => {
+          <LoadError onRetry={() => {
                 if (summary.status === "error") retrySummary();
                 if (list.status === "error") retryList();
-              }}
-            >
-              {t("retry")}
-            </button>
-          </div>
+              }} />
         ) : (
           <p className="state" role="status">
             {t("detailLoading")}
@@ -189,12 +181,7 @@ function Detail({ code }: { code: string }) {
           </p>
         )}
         {series.status === "error" && (
-          <div className="state state-error" role="alert">
-            <p>{t("loadError")}</p>
-            <button type="button" className="button-primary" onClick={retrySeries}>
-              {t("retry")}
-            </button>
-          </div>
+          <LoadError onRetry={retrySeries} />
         )}
         {series.status === "ready" && <TrendChart name={neighbourhood.name} months={series.data.months} lastFrom={last.from} />}
       </section>

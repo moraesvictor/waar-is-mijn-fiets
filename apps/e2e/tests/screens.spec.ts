@@ -1,5 +1,6 @@
 import { locales } from "../../web/src/i18n/locales.ts";
 import { messages } from "../../web/src/i18n/messages.ts";
+import { stolenMessages } from "../../web/src/i18n/stolenText.ts";
 import { neighbourhoodPath } from "../../web/src/neighbourhoodRoute.ts";
 import { routePath } from "../../web/src/router.ts";
 import { neighbourhoods } from "../src/site.ts";
@@ -48,6 +49,22 @@ for (const locale of locales) {
       await page.goto(routePath(locale, "about"));
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.getByText(t.pages.aboutUpdatedLoading)).toHaveCount(0);
+      await expectAccessible(page);
+    });
+
+    test("stolen bike guide", async ({ page }) => {
+      await page.goto(routePath(locale, "stolen"));
+      await expect(page.getByRole("heading", { level: 1, name: stolenMessages[locale].heading })).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test("table with the figures of the map", async ({ page }) => {
+      await page.goto(routePath(locale, "map"));
+      await page.getByText(t.tableToggle).click();
+      const region = page.getByRole("region", { name: t.tableCaption });
+      await expect(region).toBeVisible();
+      await region.focus();
+      await expect(region).toBeFocused();
       await expectAccessible(page);
     });
 

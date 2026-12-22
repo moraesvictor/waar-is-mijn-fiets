@@ -129,6 +129,9 @@ export interface Messages {
   mapRoleDescription: string;
   mapInstructions: string;
   mapNoMore: string;
+  mapOpened: string;
+  mapCanvas: string;
+  mapCredits: string;
   mapLoading: string;
   zoomIn: string;
   zoomOut: string;
@@ -230,6 +233,9 @@ const en: Messages = {
   mapRoleDescription: "map",
   mapInstructions: "Use the arrow keys to move between neighbourhoods, Enter to open one, + and - to zoom and Esc to close.",
   mapNoMore: "No more neighbourhoods in that direction.",
+  mapOpened: "{place}. The figures are open, right after the map buttons.",
+  mapCanvas: "Map image",
+  mapCredits: "Show or hide the map credits",
   mapLoading: "Loading the map…",
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
@@ -419,6 +425,9 @@ const nl: Messages = {
   mapRoleDescription: "kaart",
   mapInstructions: "Met de pijltjestoetsen ga je van buurt naar buurt. Met Enter open je een buurt, met + en - zoom je in en uit en met Esc sluit je hem weer.",
   mapNoMore: "Geen buurten meer in die richting.",
+  mapOpened: "{place}. De cijfers staan open, direct na de knoppen van de kaart.",
+  mapCanvas: "Kaartbeeld",
+  mapCredits: "Bronvermelding van de kaart tonen of verbergen",
   mapLoading: "Kaart laden…",
   zoomIn: "Inzoomen",
   zoomOut: "Uitzoomen",
