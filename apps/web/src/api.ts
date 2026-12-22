@@ -11,16 +11,20 @@ export class ApiError extends Error {
   }
 }
 
+const isJson = (res: Response) => (res.headers.get("content-type") ?? "").includes("json");
+
 export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const init: RequestInit = { headers: { accept: "application/json" }, ...(signal ? { signal } : {}) };
   let res: Response;
   try {
-    res = await fetch(path, { headers: { accept: "application/json" }, ...(signal ? { signal } : {}) });
+    res = await fetch(path, init);
+    if (res.ok && !isJson(res)) res = await fetch(path, { ...init, cache: "reload" });
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new ApiError(`${path} did not answer`, null);
   }
   if (!res.ok) throw new ApiError(`${path} answered ${res.status}`, res.status);
-  if (!(res.headers.get("content-type") ?? "").includes("json")) throw new ApiError(`${path} is not JSON`, res.status);
+  if (!isJson(res)) throw new ApiError(`${path} is not JSON`, res.status);
   return (await res.json()) as T;
 }
 
