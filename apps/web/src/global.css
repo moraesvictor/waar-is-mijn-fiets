@@ -148,6 +148,10 @@ h1 {
   margin: 0.75rem 0 0;
 }
 
+.state-page-loading {
+  min-height: 100vh;
+}
+
 .loading-bar-slot {
   position: relative;
   height: 0;
@@ -1540,6 +1544,10 @@ tbody .ranking-name {
   box-shadow: var(--shadow-sheet);
 }
 
+.map-error {
+  margin: var(--space-4) var(--space-4) auto;
+}
+
 .sheet-handle {
   position: sticky;
   top: 0;
@@ -1812,6 +1820,10 @@ main .action-button {
 
   .map-page[data-sheet="collapsed"] .map-column {
     padding-bottom: var(--space-4);
+  }
+
+  .map-page[data-sheet="open"][data-loading="true"] .map-column {
+    min-height: 48dvh;
   }
 
   .map-stage .maplibregl-ctrl-bottom-right {

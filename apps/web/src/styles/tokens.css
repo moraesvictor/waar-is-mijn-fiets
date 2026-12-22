@@ -1,5 +1,5 @@
 :root {
-  --font: "Roboto Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font: "Roboto Variable", "Roboto Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --color-ink: #111111;
   --color-paper: #ffffff;

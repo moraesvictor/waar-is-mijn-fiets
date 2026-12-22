@@ -125,7 +125,7 @@ function Detail({ code }: { code: string }) {
             </button>
           </div>
         ) : (
-          <p className="state" role="status">
+          <p className="state state-page-loading" role="status">
             {t("detailLoading")}
           </p>
         )}

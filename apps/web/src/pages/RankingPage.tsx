@@ -250,7 +250,7 @@ export function RankingPage() {
         </Link>
       </div>
       {list.status === "loading" && (
-        <p className="state" role="status">
+        <p className="state state-page-loading" role="status">
           {t("loading")}
         </p>
       )}

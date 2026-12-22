@@ -7,6 +7,7 @@ import { useI18n, type I18n } from "../i18n/context.ts";
 import { toFeatures } from "../map/geometry.ts";
 import { neighbourhoodAt } from "../map/locate.ts";
 import { Legend } from "../map/Legend.tsx";
+import { MapBoundary } from "../map/MapBoundary.tsx";
 import { buildScale, classRanges, colourFor, NO_RATE, seenColour } from "../map/scale.ts";
 import { Callout } from "../components/Callout.tsx";
 import { Icon } from "../icons/Icon.tsx";
@@ -21,7 +22,8 @@ import { changeLabel, rateLabel } from "./labels.ts";
 import { NeighbourhoodPanel } from "./NeighbourhoodPanel.tsx";
 import { NeighbourhoodTable } from "./NeighbourhoodTable.tsx";
 
-const NeighbourhoodMap = lazy(() => import("../map/NeighbourhoodMap.tsx").then((module) => ({ default: module.NeighbourhoodMap })));
+const loadMap = () => import("../map/NeighbourhoodMap.tsx");
+const NeighbourhoodMap = lazy(() => loadMap().then((module) => ({ default: module.NeighbourhoodMap })));
 
 export type View = "count" | "rate";
 
@@ -155,6 +157,9 @@ export function MapPage() {
   const [list, retryList] = useResource<NeighbourhoodsResponse>(dataPaths.neighbourhoods);
   const [topology, retryTopology] = useResource<Topology>(dataPaths.map);
   useDocumentTitle(i18n.messages.pages.navMap);
+  useEffect(() => {
+    loadMap().catch(() => undefined);
+  }, []);
   const [view, setView] = useState<View>("count");
   const requested = mapSelectionFromSearch(useSearch());
   const [focusRequest, setFocusRequest] = useState(() => (requested ? 1 : 0));
@@ -251,10 +256,12 @@ export function MapPage() {
   };
 
   const loading = !failed && summary.status === "loading";
+  const placeable = list.status === "ready" && collection !== null;
+  const pending = !failed && !(placeable && summary.status === "ready");
 
   return (
     <>
-      <div className="map-page" data-sheet={sheet.collapsed ? "collapsed" : "open"}>
+      <div className="map-page" data-sheet={sheet.collapsed ? "collapsed" : "open"} data-loading={pending}>
         <div className="map-column">
           <button type="button" className="sheet-handle" aria-expanded={!sheet.collapsed} aria-controls={contentId} aria-label={sheet.collapsed ? t("sheetExpand") : t("sheetCollapse")} {...sheet.handle}>
             <span aria-hidden="true" />
@@ -264,12 +271,12 @@ export function MapPage() {
           </h1>
           <div id={contentId} className="column-content">
             {failed && <LoadError onRetry={retry} />}
-            {list.status === "ready" && collection && (
-              <div className="column-group">
+            {(placeable || !failed) && (
+              <div className="column-group" inert={!placeable}>
                 <AddressSearch onPlace={choosePlace} />
               </div>
             )}
-            {list.status === "ready" && (
+            {list.status !== "error" && (
               <div className="column-group">
                 <ViewSwitch view={view} onChange={setView} />
                 {view === "rate" && <p className="column-note">{t("rateNote", { count: integer(RATE_MIN_RESIDENTS) })}</p>}
@@ -288,9 +295,11 @@ export function MapPage() {
         </div>
         <div className="map-stage" ref={stage}>
           {collection && list.status === "ready" && (
-            <Suspense fallback={<p className="map-loading">{t("mapLoading")}</p>}>
-              <NeighbourhoodMap collection={collection} levels={levels} colours={colours} selected={selected} focusRequest={focusRequest} onSelect={setSelected} onClose={close} describe={describe} overlay={panel} />
-            </Suspense>
+            <MapBoundary>
+              <Suspense fallback={<p className="map-loading">{t("mapLoading")}</p>}>
+                <NeighbourhoodMap collection={collection} levels={levels} colours={colours} selected={selected} focusRequest={focusRequest} onSelect={setSelected} onClose={close} describe={describe} overlay={panel} />
+              </Suspense>
+            </MapBoundary>
           )}
           {!collection && !failed && <p className="map-loading">{t("mapLoading")}</p>}
           {current && <NeighbourhoodPanel ref={panel} neighbourhood={current} onClose={closeAndFocusMap} />}

@@ -130,6 +130,8 @@ export interface Messages {
   mapInstructions: string;
   mapNoMore: string;
   mapLoading: string;
+  mapError: string;
+  mapReload: string;
   zoomIn: string;
   zoomOut: string;
   panelClose: string;
@@ -231,6 +233,8 @@ const en: Messages = {
   mapInstructions: "Use the arrow keys to move between neighbourhoods, Enter to open one, + and - to zoom and Esc to close.",
   mapNoMore: "No more neighbourhoods in that direction.",
   mapLoading: "Loading the map…",
+  mapError: "The map could not be loaded. The site may have been updated while this page was open.",
+  mapReload: "Reload the page",
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
   panelClose: "Close",
@@ -420,6 +424,8 @@ const nl: Messages = {
   mapInstructions: "Met de pijltjestoetsen ga je van buurt naar buurt. Met Enter open je een buurt, met + en - zoom je in en uit en met Esc sluit je hem weer.",
   mapNoMore: "Geen buurten meer in die richting.",
   mapLoading: "Kaart laden…",
+  mapError: "De kaart kon niet worden geladen. Misschien is de site bijgewerkt terwijl deze pagina open stond.",
+  mapReload: "Pagina opnieuw laden",
   zoomIn: "Inzoomen",
   zoomOut: "Uitzoomen",
   panelClose: "Sluiten",

@@ -1,0 +1,19 @@
+@font-face {
+  font-family: "Roboto Fallback";
+  font-weight: 100 500;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans");
+  size-adjust: 100%;
+  ascent-override: 92.8%;
+  descent-override: 24.4%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Roboto Fallback";
+  font-weight: 600 900;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
+  size-adjust: 94%;
+  ascent-override: 98.7%;
+  descent-override: 26%;
+  line-gap-override: 0%;
+}
