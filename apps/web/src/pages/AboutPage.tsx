@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { useResource } from "../api.ts";
 import { useDocumentTitle } from "../documentTitle.ts";
 import { Callout } from "../components/Callout.tsx";
+import { DutchQuotes } from "../components/DutchQuotes.tsx";
+import { LoadError } from "../components/LoadError.tsx";
 import { useI18n, type I18n } from "../i18n/context.ts";
 import { useSiteText } from "../i18n/siteText.ts";
 import { Icon } from "../icons/Icon.tsx";
@@ -30,7 +32,6 @@ type Summary = ReturnType<typeof useResource<SummaryResponse>>;
 
 function Updated({ summary: [summary, retry] }: { summary: Summary }) {
   const i18n = useI18n();
-  const { t } = i18n;
   const text = usePageText();
   if (summary.status === "loading") {
     return (
@@ -40,14 +41,7 @@ function Updated({ summary: [summary, retry] }: { summary: Summary }) {
     );
   }
   if (summary.status === "error") {
-    return (
-      <div className="state state-error" role="alert">
-        <p>{text("aboutUpdatedError")}</p>
-        <button type="button" className="button-primary" onClick={retry}>
-          {t("retry")}
-        </button>
-      </div>
-    );
+    return <LoadError message={text("aboutUpdatedError")} onRetry={retry} />;
   }
   const { tableModified, firstPeriod, lastPeriod } = summary.data;
   return <p className="about-updated">{text("aboutUpdated", { date: i18n.date(tableModified), from: monthLabel(i18n, firstPeriod), to: monthLabel(i18n, lastPeriod) })}</p>;
@@ -63,9 +57,9 @@ function Facts({ summary }: { summary: SummaryResponse | null }) {
         [site("factPeriod"), site("factPeriodValue", { from: monthLabel(i18n, summary.firstPeriod), to: monthLabel(i18n, summary.lastPeriod) })],
       ]
     : [];
-  const facts: [string, string][] = [
+  const facts: [string, string, string?][] = [
     [site("factSource"), site("factSourceValue")],
-    [site("factCategory"), site("factCategoryValue")],
+    [site("factCategory"), site("factCategoryValue"), "nl"],
     [site("factLicence"), site("factLicenceValue")],
     ...dated,
     [site("factRate"), site("factRateValue", { count: integer(RATE_MIN_RESIDENTS) })],
@@ -75,10 +69,10 @@ function Facts({ summary }: { summary: SummaryResponse | null }) {
     <section className="about-section" aria-labelledby="about-facts">
       <h2 id="about-facts">{site("aboutFactsHeading")}</h2>
       <dl className="about-facts">
-        {facts.map(([term, value]) => (
+        {facts.map(([term, value, language]) => (
           <div key={term}>
             <dt>{term}</dt>
-            <dd>{value}</dd>
+            <dd lang={language}>{value}</dd>
           </div>
         ))}
       </dl>
@@ -125,7 +119,7 @@ export function AboutPage() {
       <Facts summary={summary[0].status === "ready" ? summary[0].data : null} />
 
       <Section id="source" heading={text("aboutSourceHeading")}>
-        <p>{text("aboutSource")}</p>
+        <p><DutchQuotes>{text("aboutSource")}</DutchQuotes></p>
       </Section>
 
       <Section id="licence" heading={text("aboutLicenceHeading")}>
@@ -133,7 +127,7 @@ export function AboutPage() {
       </Section>
 
       <Section id="category" heading={text("aboutCategoryHeading")}>
-        <p>{text("aboutCategory")}</p>
+        <p><DutchQuotes>{text("aboutCategory")}</DutchQuotes></p>
       </Section>
 
       <Section id="level" heading={text("aboutLevelHeading")}>

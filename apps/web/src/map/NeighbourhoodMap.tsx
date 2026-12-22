@@ -17,6 +17,7 @@ const HATCH_BACKGROUND = [236, 236, 236, 255];
 const HATCH_LINE = [128, 128, 128, 255];
 const INK = "#111111";
 const PAPER = "#ffffff";
+const STREET_NAME = "#222222";
 
 export const BASEMAP_PAINT: [layer: string, property: Parameters<MapLibre["setPaintProperty"]>[1], value: string][] = [
   ["background", "background-color", MAP_LAND],
@@ -28,6 +29,12 @@ export const BASEMAP_PAINT: [layer: string, property: Parameters<MapLibre["setPa
   ["waterway", "line-color", "#d3dadd"],
   ["water_name_point_label", "text-color", "#4f5d66"],
   ["water_name_line_label", "text-color", "#4f5d66"],
+  ["waterway_line_label", "text-color", "#4f5d66"],
+  ["highway-name-path", "text-color", STREET_NAME],
+  ["highway-name-minor", "text-color", STREET_NAME],
+  ["highway-name-minor", "text-halo-color", PAPER],
+  ["highway-name-major", "text-color", STREET_NAME],
+  ["highway-name-major", "text-halo-color", PAPER],
 ];
 
 export const BORDER_PAINT = {
@@ -114,9 +121,19 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, focusR
   useEffect(() => {
     chooseRef.current = (code: string) => {
       setCursor(code);
+      setAnnouncement(t("mapOpened", { place: describe(code) }));
       onSelect(code);
     };
-  }, [onSelect]);
+  }, [onSelect, describe, t]);
+
+  useEffect(() => {
+    const element = container.current;
+    if (!ready || !element) return;
+    element.querySelector(".maplibregl-canvas")?.setAttribute("aria-label", t("mapCanvas"));
+    const credits = element.querySelector(".maplibregl-ctrl-attrib-button");
+    credits?.setAttribute("aria-label", t("mapCredits"));
+    credits?.setAttribute("title", t("mapCredits"));
+  }, [ready, t]);
 
   const reveal = useCallback(
     (code: string, force = false) => {
@@ -284,7 +301,7 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, focusR
       }
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      if (cursor && focused) onSelect(cursor);
+      if (cursor && focused) chooseRef.current(cursor);
       else {
         setFocused(true);
         const code = cursor && centresKm.has(cursor) ? cursor : startingPoint();

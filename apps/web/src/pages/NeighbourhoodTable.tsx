@@ -1,5 +1,5 @@
 import { RATE_MIN_RESIDENTS, type NeighbourhoodSummary } from "@fiets/core";
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { useI18n } from "../i18n/context.ts";
 import { Link } from "../Link.tsx";
 import { routePath } from "../router.ts";
@@ -8,6 +8,7 @@ import { changeLabel } from "./labels.ts";
 export function NeighbourhoodTable({ neighbourhoods }: { neighbourhoods: readonly NeighbourhoodSummary[] }) {
   const i18n = useI18n();
   const { t, integer, decimal, locale } = i18n;
+  const caption = useId();
   const sorted = useMemo(() => [...neighbourhoods].sort((a, b) => b.last - a.last || a.name.localeCompare(b.name, locale)), [neighbourhoods, locale]);
 
   return (
@@ -17,9 +18,9 @@ export function NeighbourhoodTable({ neighbourhoods }: { neighbourhoods: readonl
       </p>
       <details className="table-toggle">
         <summary>{t("tableToggle")}</summary>
-        <div className="table-scroll">
+        <div className="table-scroll" role="region" aria-labelledby={caption} tabIndex={0}>
           <table>
-            <caption>{t("tableCaption")}</caption>
+            <caption id={caption}>{t("tableCaption")}</caption>
             <thead>
               <tr>
                 <th scope="col">{t("tableNeighbourhood")}</th>

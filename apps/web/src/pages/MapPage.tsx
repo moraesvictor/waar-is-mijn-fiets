@@ -9,6 +9,7 @@ import { neighbourhoodAt } from "../map/locate.ts";
 import { Legend } from "../map/Legend.tsx";
 import { buildScale, classRanges, colourFor, NO_RATE, seenColour } from "../map/scale.ts";
 import { Callout } from "../components/Callout.tsx";
+import { LoadError } from "../components/LoadError.tsx";
 import { Icon } from "../icons/Icon.tsx";
 import { Link } from "../Link.tsx";
 import { useMediaQuery } from "../mediaQuery.ts";
@@ -132,18 +133,6 @@ function useNotice(): [string, (text: string) => void] {
     return () => clearTimeout(timer);
   }, [notice]);
   return [notice, setNotice];
-}
-
-function LoadError({ onRetry }: { onRetry: () => void }) {
-  const { t } = useI18n();
-  return (
-    <div className="state state-error" role="alert">
-      <p>{t("loadError")}</p>
-      <button type="button" className="button-primary" onClick={onRetry}>
-        {t("retry")}
-      </button>
-    </div>
-  );
 }
 
 type MapTopology = Parameters<typeof toFeatures>[0];

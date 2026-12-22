@@ -3,6 +3,7 @@ import { Fragment, useDeferredValue, useId, useMemo, useRef, useState } from "re
 import { useResource } from "../api.ts";
 import { Callout } from "../components/Callout.tsx";
 import { ChangeBadge } from "../components/ChangeBadge.tsx";
+import { LoadError } from "../components/LoadError.tsx";
 import { useDocumentTitle } from "../documentTitle.ts";
 import { useI18n, type I18n } from "../i18n/context.ts";
 import type { PagesMessages } from "../i18n/messages.ts";
@@ -254,14 +255,7 @@ export function RankingPage() {
           {t("loading")}
         </p>
       )}
-      {list.status === "error" && (
-        <div className="state state-error" role="alert">
-          <p>{t("loadError")}</p>
-          <button type="button" className="button-primary" onClick={retry}>
-            {t("retry")}
-          </button>
-        </div>
-      )}
+      {list.status === "error" && <LoadError onRetry={retry} />}
       {list.status === "ready" && <Ranking data={list.data} />}
     </div>
   );
