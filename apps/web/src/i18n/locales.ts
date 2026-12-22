@@ -29,6 +29,7 @@ export function preferredLocale(languages: readonly string[]): Locale {
 export const pathSegments = {
   neighbourhood: { en: "neighbourhood", nl: "buurt" },
   map: { en: "map", nl: "kaart" },
+  stolen: { en: "stolen", nl: "gestolen" },
 } satisfies Record<string, Record<Locale, string>>;
 
 export function translateSegment(segment: string, locale: Locale): string {

@@ -4,6 +4,7 @@ import { useResource } from "../api.ts";
 import { useDocumentTitle } from "../documentTitle.ts";
 import { TrendChart } from "../chart/TrendChart.tsx";
 import { ChangeBadge } from "../components/ChangeBadge.tsx";
+import { StolenGuideLink } from "../components/StolenGuideLink.tsx";
 import { useI18n, type I18n } from "../i18n/context.ts";
 import { formatOrdinal } from "../i18n/format.ts";
 import { Icon } from "../icons/Icon.tsx";
@@ -88,6 +89,7 @@ function DetailActions({ name }: { name: string }) {
       <p role="status" className="toast">
         {notice}
       </p>
+      <StolenGuideLink />
     </>
   );
 }

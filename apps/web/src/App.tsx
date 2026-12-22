@@ -8,6 +8,7 @@ import { HomePage } from "./pages/HomePage.tsx";
 import { MapPage } from "./pages/MapPage.tsx";
 import { NeighbourhoodPage } from "./pages/NeighbourhoodPage.tsx";
 import { RankingPage } from "./pages/RankingPage.tsx";
+import { StolenPage } from "./pages/StolenPage.tsx";
 import { navigate, routeFromPath, usePathname } from "./router.ts";
 import { LoadingBar } from "./LoadingBar.tsx";
 import { SiteFooter, SiteName, SiteNav } from "./SiteNav.tsx";
@@ -46,6 +47,8 @@ function Page() {
           <RankingPage />
         ) : route === "about" ? (
           <AboutPage />
+        ) : route === "stolen" ? (
+          <StolenPage />
         ) : route === "map" ? (
           <MapPage />
         ) : (

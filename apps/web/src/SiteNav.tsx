@@ -1,5 +1,6 @@
 import { useI18n } from "./i18n/context.ts";
 import { useSiteText } from "./i18n/siteText.ts";
+import { useStolenText } from "./i18n/stolenText.ts";
 import { LogoMark } from "./brand/LogoMark.tsx";
 import { Link } from "./Link.tsx";
 import { sources } from "./pages/AboutPage.tsx";
@@ -54,6 +55,7 @@ export function SiteFooter() {
   const { locale } = useI18n();
   const text = usePageText();
   const site = useSiteText();
+  const stolen = useStolenText();
   return (
     <footer className="site-footer">
       <div className="footer-inner">
@@ -79,6 +81,9 @@ export function SiteFooter() {
         <div className="footer-group">
           <h2>{site("footerSiteHeading")}</h2>
           <ul>
+            <li>
+              <Link href={routePath(locale, "stolen")}>{stolen("footerLink")}</Link>
+            </li>
             <li>
               <Link href={routePath(locale, "about")}>{text("footerAbout")}</Link>
             </li>
