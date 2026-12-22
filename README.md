@@ -1,124 +1,146 @@
 # Waar Is Mijn Fiets?
 
-A map of bike and moped thefts by neighbourhood in Amsterdam, built from Dutch police open data (CBS table 47022NED, CC BY 4.0). The site will be available in English and Dutch. Work in progress.
+[Nederlands](README.nl.md)
 
-## Stack
+A map of registered bike and moped thefts in Amsterdam, neighbourhood by neighbourhood, built from Dutch police open data. In English and Dutch.
 
-pnpm monorepo with TypeScript everywhere:
+**Live demo: https://waar-is-mijn-fiets.moraesvictorgk.workers.dev**
 
-- `apps/web`: Vite + React
-- `apps/bff`: Hono on Node
-- `apps/pipeline`: Node scripts that prepare the data (`pnpm pipeline`, see `apps/pipeline/README.md`)
-- `packages/core`: shared types and rules
-- `apps/e2e`: Playwright and axe tests of the built site (see End to end tests)
-- Vitest for tests, ESLint with `jsx-a11y` and `react-hooks`
+![Map of Amsterdam with every neighbourhood coloured by the number of registered bike and moped thefts in the last 12 months. A side panel shows an address search and the city total of 12,413.](docs/img/map-desktop.png)
 
-## Running
+## The problem
+
+The Dutch police publish how many bike and moped thefts they register per neighbourhood and per month. The figures are open, but they sit in a large statistical table with codes instead of places, so they do not answer simple questions:
+
+1. **How many thefts are registered in my neighbourhood**, and how does it compare with the rest of the city?
+2. **Is it going up or down?**
+3. **My bike is gone. What do I do now?**
+
+In the 12 months from December 2025 to November 2026 the police registered 12,413 thefts in Amsterdam, 6.2% fewer than in the 12 months before.
+
+## What the data cannot tell you
+
+- **Only registered thefts.** Many thefts are never reported, so the real number is higher. The willingness to report can also differ between neighbourhoods.
+- **Bikes and mopeds are one category.** The police count bicycles, mopeds and light mopeds together, attempts included. The data cannot separate them.
+- **Neighbourhood level only.** There are no streets, addresses or exact places in the source, and the site does not suggest otherwise.
+- **No rate under 200 residents.** In a park or a station area, a rate per resident says more about visitors than about risk. This hides the rate, never the count, in 93 of the 517 neighbourhoods.
+- **No trend on small numbers.** A change is only labelled when both 12 month periods have 30 or more thefts, and under 5% it is called stable. With the data up to November 2026, 386 of the 517 neighbourhoods get no label.
+
+## Features
+
+| Neighbourhood detail | Ranking |
+| --- | --- |
+| ![Page of the neighbourhood Amsterdamse Poort: 233 thefts in the last 12 months, 91.9 per 1,000 residents, ranked 1st of 517, and a monthly line chart since January 2012.](docs/img/neighbourhood.png) | ![Ranking table of all 517 neighbourhoods with a search field, quick sort buttons, thefts in the last 12 months, the change and the rate per 1,000 residents.](docs/img/ranking.png) |
+
+| Stolen bike guide | Map on a phone screen |
+| --- | --- |
+| ![Guide titled "My bike was stolen, now what?" with numbered steps. The first step is to check that the city did not remove the bike.](docs/img/stolen-guide.png) | <img src="docs/img/map-phone.png" width="260" alt="Map at phone size with the neighbourhood Amsterdamse Poort outlined in black and a panel with its figures at the bottom."> |
+
+- **Map** by number of thefts or per 1,000 residents, with a link that opens a chosen neighbourhood.
+- **Address and postcode search** that takes you to the right neighbourhood.
+- **Neighbourhood page** with the monthly series since 2012, the share of the city total and the rank.
+- **Ranking** of all 517 neighbourhoods, searchable and sortable.
+- **Stolen bike guide** with five steps, parking advice and links to the official pages of the police, the vehicle authority (RDW), the city and the railway company (NS).
+- **About the data** page with the source, the definitions and the breaks in the series.
+
+## Key technical decisions
+
+| Decision | Why |
+| --- | --- |
+| **Static files instead of a live API** | The data changes once a month, but the free API server sleeps when idle and one first response took 13.5 s. The site now reads 520 JSON files from its own origin, written at deploy time by the API code itself, so every calculation exists once. All 520 files were identical to the API responses. ([#16](https://github.com/moraesvictor/waar-is-mijn-fiets/pull/16)) |
+| **Download the full series every time** | CBS, the Dutch statistics office, remaps every year to the current neighbourhood boundaries. Appending months would mix two divisions. A spike checked that every neighbourhood registration from 2012 to 2026 falls on a code in the 2025 map. ([spike](spikes/neighbourhood-codes/README.md)) |
+| **City total from the municipality row** | Some thefts are registered without a neighbourhood. Adding up the neighbourhoods would miss 0.1% to 0.9% a year. ([spike](spikes/neighbourhood-codes/README.md#1-match-with-the-2025-map)) |
+| **Rate hidden under 200 residents** | Cut-offs of 100, 200 and 500 were compared. 200 removes parks, stations and event areas, and the hidden neighbourhoods hold only 5.5% of the thefts. 500 would also hide 38 small neighbourhoods where people really live. ([spike](spikes/neighbourhood-codes/README.md#3-population-cut-off-for-the-rate)) |
+| **DuckDB file as a GitHub Release** | The pipeline publishes one database file of about 1.8 MB with a sha256 manifest. There is no database server to run, and a deploy checks the hash before it uses the file. ([data releases](docs/deploy.md#data-releases)) |
+| **Borders simplified together** | The pipeline keeps about 10% of the points and preserves shared borders, so neighbouring shapes still fit together. The map file is 138 KB, about 40 KB compressed. ([#4](https://github.com/moraesvictor/waar-is-mijn-fiets/pull/4)) |
+| **Map library only on the map page** | It adds about 270 KB of compressed JavaScript, against about 103 KB for the main bundle. On the map page it downloads alongside the data instead of after it. ([#21](https://github.com/moraesvictor/waar-is-mijn-fiets/pull/21)) |
+| **Search through PDOK** | The address service of the Dutch government is free and needs no key. When it returns no neighbourhood code, the browser matches the point to the map shapes. Only the typed text is sent, without cookies. ([#17](https://github.com/moraesvictor/waar-is-mijn-fiets/pull/17)) |
+| **Links instead of a bike park layer** | The city's open data on bike parks dates from 2020 and no longer opens, and the alternative misses five garages the city lists. A wrong pin could send someone to the wrong place, so the guide links to the official pages. ([#22](https://github.com/moraesvictor/waar-is-mijn-fiets/pull/22)) |
+| **Translations checked by a test** | Page addresses, dates and numbers follow the language. A test fails when English and Dutch differ in keys, plural forms or parameters. ([#15](https://github.com/moraesvictor/waar-is-mijn-fiets/pull/15)) |
+
+```mermaid
+flowchart LR
+  cbs[("CBS / Politie<br/>table 47022NED")] --> pipeline["apps/pipeline"]
+  pdok[("PDOK<br/>neighbourhood map")] --> pipeline
+  pipeline --> release[("GitHub Release<br/>DuckDB + TopoJSON")]
+  release --> bff["apps/bff"]
+  bff -- "JSON files at deploy" --> web["apps/web<br/>Cloudflare Workers"]
+  bff --> api["Open data API<br/>Render"]
+```
+
+## Accessibility
+
+- **The map is not the only way in.** The same figures are in a table, and the map itself works with the arrow keys, Enter and Esc.
+- **axe runs on every main screen** in both languages, at desktop and phone size, against WCAG 2.0, 2.1 and 2.2, levels A and AA. A violation fails CI, and the site is not deployed.
+- **An audit looked for what axe does not see**: hidden focus, reflow at 400% zoom, map label contrast and forced colours. It led to fixes in all four areas, most of them covered by tests. ([#20](https://github.com/moraesvictor/waar-is-mijn-fiets/pull/20))
+- **Colour is not the only signal.** Change labels have an icon and text, and neighbourhoods without a rate are hatched.
+
+Two design points are open: the map has no buttons to pan, and neighbouring colour classes have low contrast with each other. The site has not been tested with a screen reader or on a physical phone, and the audit used Chromium only.
+
+## Performance
+
+Lighthouse 13.9 performance score, before and after the loading work in [#21](https://github.com/moraesvictor/waar-is-mijn-fiets/pull/21):
+
+| Page | Score | Layout shift (CLS) |
+| --- | --- | --- |
+| Home | 92 to 98 | 0.151 to 0.000 |
+| Map | 70 to 88 | 0.222 to 0.019 |
+| Ranking | 61 to 89 | 0.649 to 0.003 |
+| Neighbourhood | 76 to 95 | 0.582 to 0.000 |
+| Stolen bike guide | 98 to 98 | 0.057 to 0.000 |
+
+Conditions: median of 5 runs, production build served locally, simulated mobile (headless Chrome on a computer in use, mobile profile, network and CPU slowed down through DevTools). These are not measurements of the live site or of real phones.
+
+## Running locally
 
 Requires Node 22 and pnpm 11.
 
 ```sh
 pnpm i
-pnpm pipeline
-pnpm dev
-pnpm test
+pnpm dev:web
 ```
 
-`pnpm pipeline` writes `data/out/` (see `apps/pipeline/README.md`). `pnpm dev` starts the BFF on http://localhost:3011 and the site on http://localhost:5182.
+This downloads the latest data release and starts the site on http://localhost:5182. No keys or accounts are needed.
 
-The site does not call the BFF. It reads static JSON files from its own origin under `/data/`, written by the BFF code itself (`apps/bff/src/static.ts` asks the BFF app for every route in process), so there is one implementation of every calculation:
-
-| file | same content as |
+| Command | What it does |
 | --- | --- |
-| `/data/summary.json` | `GET /api/summary` |
-| `/data/neighbourhoods.json` | `GET /api/neighbourhoods` |
-| `/data/map.json` | `GET /api/map` |
-| `/data/series/<code>.json` | `GET /api/neighbourhoods/<code>/series`, one file per neighbourhood |
+| `pnpm lint`, `pnpm typecheck`, `pnpm test` | Checks and unit tests |
+| `pnpm e2e` | Builds the site and runs Playwright and axe |
+| `pnpm pipeline` | Builds the data from the CBS and PDOK sources |
+| `pnpm data` | Writes the static data files again |
+| `pnpm dev` | Site and API together, after `pnpm pipeline` |
 
-`pnpm data` writes them to `apps/web/public/data/` (ignored by git) from `data/out/fiets.duckdb` when it exists, or else from the latest `data-*` release of `FIETS_DATA_REPO` (default `moraesvictor/waar-is-mijn-fiets`), checked against the sha256 in its `manifest.json`. `pnpm dev` writes them first when they are missing; run `pnpm data` again after `pnpm pipeline` or a new release. Vite serves `public/` in dev and copies it into `dist/` on build.
+More detail:
 
-## End to end tests
+- [Development](docs/development.md): static data files and end to end tests
+- [Open data API](docs/api.md): routes, response shapes and environment variables
+- [Data releases and deploy](docs/deploy.md): monthly refresh, Render and Cloudflare
+- [Pipeline](apps/pipeline/README.md): steps, output and configuration
 
-`pnpm e2e` builds the site, serves it with Vite preview on http://localhost:5192 (`E2E_PORT` changes the port) and runs Playwright in English and Dutch, at 1280 px and 390 px. It covers the main flows and checks every main screen with axe against WCAG 2.0, 2.1 and 2.2, levels A and AA; any violation fails the run.
+## Structure
 
-- The data is the BFF test fixture written by the same static export as in production, plus a small made up map in `apps/e2e/src/site.ts`. Nothing comes from the network: the OpenFreeMap style is replaced by a plain background, the address search answers from a PDOK stub, and a request to any other origin fails the test. The security headers come from `apps/web/public/_headers`.
-- The map runs on real WebGL, drawn in software by Chromium (SwiftShader).
-- axe does not see inside the map canvas and does not replace a check with a screen reader.
-- Chromium is installed once with `pnpm --filter @fiets/e2e exec playwright install chromium`. To use an installed Chrome instead: `E2E_CHANNEL=chrome pnpm e2e`.
+A pnpm monorepo, TypeScript throughout.
 
-In CI it is a separate job, and the site is only deployed when it passes too. On failure the job keeps the Playwright report, with traces, for 7 days.
-
-## Open data API
-
-The BFF stays online as a public, read only API: https://waar-is-mijn-fiets-bff.onrender.com. It runs on a free plan that sleeps when idle, so the first request after a quiet spell can take up to a minute. `GET /` lists the routes with examples.
-
-| route | response |
+| Path | What it is |
 | --- | --- |
-| `GET /api/summary` | city total of the last 12 months (the `GM0363` row) against the previous 12, periods and table modified date |
-| `GET /api/neighbourhoods` | every neighbourhood with district code and name (`null` for a database without the `districts` table), residents, last and previous 12 months, change and rate per 1,000 residents (`null` under 200 residents) |
-| `GET /api/neighbourhoods/:code/series` | monthly counts since 2012; 400 for an invalid code, 404 for an unknown one |
-| `GET /api/map` | the neighbourhood TopoJSON |
-| `GET /healthz` | data version and last period once the data is loaded, 503 before that |
+| [`apps/web`](apps/web) | The site: React, Vite, MapLibre GL |
+| [`apps/bff`](apps/bff) | The API, which also writes the static files: Hono, DuckDB |
+| [`apps/pipeline`](apps/pipeline) | Downloads and prepares the data |
+| [`apps/e2e`](apps/e2e) | Playwright and axe tests of the built site |
+| [`packages/core`](packages/core) | Shared types and rules, such as the 200 residents and 30 thefts limits |
+| [`spikes`](spikes) | The data research behind the decisions |
 
-Response shapes (types in `packages/core/src/api.ts`):
+## Data sources and licences
 
-```text
-GET /api/summary
-{ "city": { "last": { "from": "2025MM12", "to": "2026MM11", "thefts": 12000 },
-            "previous": { "from": "2024MM12", "to": "2025MM11", "thefts": 13200 },
-            "changePercent": -9.09, "trend": "down" },
-  "firstPeriod": "2012MM01", "lastPeriod": "2026MM11", "tableModified": "2026-12-17T02:00:00",
-  "source": "...", "sourceUrl": "...", "licence": "CC BY 4.0" }
+The code is under the [MIT licence](LICENSE). The theft data is under CC BY 4.0 from its sources:
 
-GET /api/neighbourhoods
-{ "lastPeriod": "2026MM11", "last": { "from": "2025MM12", "to": "2026MM11" }, "previous": { "from": "2024MM12", "to": "2025MM11" },
-  "neighbourhoods": [ { "code": "BU0363AA01", "name": "Planciusbuurt-Noord", "district": "WK0363AA", "districtName": "Haarlemmerbuurt",
-                        "residents": 325, "last": 40, "previous": 60, "change": { "percent": -33.33, "trend": "down" }, "rate": 123.08 } ] }
+- **Thefts:** CBS / Politie, table [47022NED](https://dataderden.cbs.nl/ODataFeed/odata/47022NED), category 1.2.3 "Diefstal van brom-, snor-, fietsen", [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The site adds the totals over 12 months, the rates and the change labels.
+- **Neighbourhood shapes and residents:** CBS Wijken en Buurten 2025, published by [PDOK](https://www.pdok.nl), simplified for the web.
+- **Basemap:** [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org), data from [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+- **Address search:** PDOK Locatieserver.
 
-GET /api/neighbourhoods/BU0363AA01/series
-{ "code": "BU0363AA01", "name": "Planciusbuurt-Noord", "from": "2012MM01", "to": "2026MM11",
-  "months": [ { "period": "2012MM01", "thefts": 2 } ] }
-```
+This is an independent project, not a site of the police, CBS or the city of Amsterdam.
 
-`trend` is `up`, `down`, `stable` or `insufficient`. Responses carry an `ETag` based on the data version and answer `304` to `If-None-Match`. Errors are JSON: `{ "error": "not_found", "message": "..." }`. Data: CBS / Politie, CC BY 4.0.
+## Credits
 
-| variable | default | |
-| --- | --- | --- |
-| `PORT` | `3011` | BFF port |
-| `FIETS_DB` | `data/out/fiets.duckdb` | DuckDB file written by the pipeline |
-| `FIETS_MAP` | `neighbourhoods-<map year>.topojson` next to the database | TopoJSON served by `/api/map` |
-| `FIETS_DATA_REPO` | unset | `owner/repo` whose latest `data-*` release the BFF downloads when there is no local database (and `FIETS_DB` is unset) |
-| `FIETS_DATA_DIR` | `<tmp>/fiets-data` | where the downloaded release files are kept |
-| `FIETS_DATA_REFRESH_HOURS` | `6` | how often the BFF checks for a newer data release and swaps it in without a restart |
-| `GITHUB_TOKEN` | unset | optional, raises the GitHub API rate limit for the release check |
-| `ALLOWED_ORIGINS` | unset | comma separated origins allowed by CORS; outside production `http://localhost:*` is always allowed |
-| `TRUST_X_FORWARDED_FOR` | unset | number of trusted proxies; the per client limit then uses that entry from the right of `X-Forwarded-For` (`1` on Render) |
-| `FIETS_RATE_LIMIT_PER_MINUTE` | `300` | requests per client per minute on `/api/*` |
-
-`GET /healthz` answers 200 with the data version once the data is loaded and 503 with `Retry-After` before that; `GET /health` only says the process is up. The downloaded files are checked against the sha256 in `manifest.json` before they are opened.
-
-## Data releases
-
-On the 20th of every month the `Data refresh` workflow checks whether CBS table 47022NED changed since the last release. If it did, it runs the pipeline and publishes `fiets.duckdb`, the neighbourhood TopoJSON and a `manifest.json` (table modified date, periods, map year, sizes and sha256) as a GitHub Release tagged `data-YYYY-MM` after the month of the table update. A manual run with `force` publishes anyway. After publishing it starts the `Web on Cloudflare` workflow, which writes the static data from the new release and deploys the site; the BFF picks the release up on its own within `FIETS_DATA_REFRESH_HOURS`. Data: CBS / Politie, CC BY 4.0.
-
-## Deploy
-
-The BFF runs on Render (free plan, Frankfurt) from `render.yaml` and `apps/bff/Dockerfile`. It downloads the latest `data-*` release at startup, so the image carries no data. Render deploys on every push to `main` that touches the BFF once CI passes. The site runs on Cloudflare Workers static assets from `apps/web/wrangler.jsonc`, with its data files under `/data/` (see Running); the `Web on Cloudflare` workflow runs `pnpm data` and deploys it after CI passes on `main`, when started by `Data refresh`, or by hand, and skips with a notice while the secrets are missing. `apps/web/public/_headers` sets the security headers and `Cache-Control: public, max-age=300, stale-while-revalidate=86400` on `/data/*`: the file names do not change between releases, so browsers check for a new version after five minutes. The site never waits for the BFF, which may sleep on the free plan.
-
-Files that exist are served straight from the static assets. `apps/web/worker/index.ts` only runs for requests that match no file and are not page visits: a missing file under `/assets/` or `/data/` gets a 404 with `no-store` instead of the site page with status 200, which browsers would keep under the cache rules of those folders (a year for `/assets/`). This happens for a short while after a deploy, and to pages left open across one.
-
-To create once:
-
-1. Render: New, Blueprint, pick this repository. It reads `render.yaml` and creates `waar-is-mijn-fiets-bff`. When asked for `ALLOWED_ORIGINS`, enter the site address without a trailing slash, `https://waar-is-mijn-fiets.<subdomain>.workers.dev`.
-2. Cloudflare: an API token from the "Edit Cloudflare Workers" template (Account, Workers Scripts, Edit) and the account id from the dashboard.
-3. GitHub, Settings, Secrets and variables, Actions:
-   - secret `CLOUDFLARE_API_TOKEN`
-   - secret `CLOUDFLARE_ACCOUNT_ID`
-4. Run `Web on Cloudflare` once from the Actions tab, or push to `main`.
-
-Expected URLs:
-
-- site: `https://waar-is-mijn-fiets.<subdomain>.workers.dev`
-- API: `https://waar-is-mijn-fiets-bff.onrender.com` (`/`, `/healthz`, `/api/summary`)
-
-Locally: `docker build -f apps/bff/Dockerfile -t fiets-bff .` then `docker run -p 10000:10000 -e FIETS_DATA_REPO=moraesvictor/waar-is-mijn-fiets fiets-bff`; for the site, `pnpm data`, `pnpm --filter @fiets/web build` and `pnpm --filter @fiets/web cloudflare:dev` serve `dist` like Workers does, SPA fallback and `_headers` included.
+Code by [Victor Moraes](https://github.com/moraesvictor).
