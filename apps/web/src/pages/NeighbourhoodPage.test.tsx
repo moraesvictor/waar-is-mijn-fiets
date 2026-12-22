@@ -160,7 +160,7 @@ describe("neighbourhood page", () => {
   it("shows loading and then an error with a retry for the chart", async () => {
     vi.unstubAllGlobals();
     let failing = true;
-    stubApi((url) => failing && url.endsWith("/series"));
+    stubApi((url) => failing && url.startsWith("/data/series/"));
     visit("/en/neighbourhood/BU0363AA01");
     expect(screen.getByRole("status").textContent).toBe("Loading the neighbourhood…");
     const alert = await screen.findByRole("alert");

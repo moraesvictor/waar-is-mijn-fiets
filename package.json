@@ -14,7 +14,8 @@
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "data": "pnpm --filter @fiets/web data"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

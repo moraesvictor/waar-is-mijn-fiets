@@ -1,4 +1,4 @@
-import { parsePeriod, RATE_MIN_RESIDENTS, STABLE_CHANGE_PERCENT, TREND_MIN_THEFTS, type SummaryResponse } from "@fiets/core";
+import { dataPaths, parsePeriod, RATE_MIN_RESIDENTS, STABLE_CHANGE_PERCENT, TREND_MIN_THEFTS, type SummaryResponse } from "@fiets/core";
 import type { ReactNode } from "react";
 import { useResource } from "../api.ts";
 import { useDocumentTitle } from "../documentTitle.ts";
@@ -18,6 +18,7 @@ export const sources = {
   openFreeMap: "https://openfreemap.org/",
   osm: "https://www.openstreetmap.org/copyright",
   repository: "https://github.com/moraesvictor/waar-is-mijn-fiets",
+  api: "https://waar-is-mijn-fiets-bff.onrender.com",
 };
 
 function monthLabel(i18n: I18n, period: string): string {
@@ -98,7 +99,7 @@ export function AboutPage() {
   const { integer, percent } = useI18n();
   const text = usePageText();
   const site = useSiteText();
-  const summary = useResource<SummaryResponse>("/api/summary");
+  const summary = useResource<SummaryResponse>(dataPaths.summary);
   useDocumentTitle(text("aboutTitle"));
   const links: [string, string][] = [
     [sources.table, text("aboutSourceTable")],
@@ -110,6 +111,7 @@ export function AboutPage() {
     [sources.openFreeMap, text("aboutMapOpenFreeMap")],
     [sources.osm, text("aboutMapOsm")],
     [sources.repository, text("aboutCodeLink")],
+    [sources.api, text("aboutApiLink")],
   ];
 
   return (

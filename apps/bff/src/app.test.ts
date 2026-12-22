@@ -19,6 +19,16 @@ afterAll(() => Promise.all(disposers.map((dispose) => dispose())));
 
 const get = (path: string, headers: Record<string, string> = {}) => app.request(path, { headers });
 
+describe("GET /", () => {
+  it("lists the routes with examples that answer 200", async () => {
+    const res = await get("/");
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { routes: { path: string; example: string }[] };
+    expect(body.routes.map((route) => route.path)).toEqual(["/api/summary", "/api/neighbourhoods", "/api/neighbourhoods/:code/series", "/api/map", "/healthz"]);
+    for (const route of body.routes) expect((await get(route.example)).status).toBe(200);
+  });
+});
+
 describe("GET /health", () => {
   it("answers ok", async () => {
     const res = await get("/health");
