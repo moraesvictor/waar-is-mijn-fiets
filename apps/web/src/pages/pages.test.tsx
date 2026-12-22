@@ -42,8 +42,14 @@ describe("ranking page", () => {
     const rows = within(screen.getByRole("table")).getAllByRole("row");
     expect(rows[1]?.textContent).toContain("Burgwallen-Nieuwe Zijde");
     expect(rows[1]?.textContent).toContain("Not shown: under 200 residents");
-    expect(rows[2]?.textContent).toContain("Down 33.3%");
-    expect(rows[3]?.textContent).toContain("Too few to compare");
+    expect(rows[1]?.querySelector(".change-badge")?.textContent?.trim()).toBe("Stable");
+    const down = rows[2]?.querySelector(".change-badge");
+    expect(down?.textContent?.trim()).toBe("Down 33.3%");
+    expect(down?.querySelector('[data-icon="arrow-down"]')).toBeTruthy();
+    expect(rows[3]?.querySelector(".change-badge")).toBeNull();
+    expect(rows[3]?.querySelector(".change-muted")?.textContent).toBe("Too few to compare");
+    expect(screen.getByRole("note").textContent).toContain("A change is only labelled when both periods have at least 30 thefts");
+    expect(screen.getByRole("link", { name: "See on the map" }).getAttribute("href")).toBe("/en/map");
     expect(screen.getByRole("link", { name: "Planciusbuurt-Noord" }).getAttribute("href")).toBe("/en/neighbourhood/BU0363AA01");
   });
 
@@ -66,6 +72,39 @@ describe("ranking page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Neighbourhood" }));
     expect(header("Neighbourhood")?.getAttribute("aria-sort")).toBe("ascending");
     expect(rowNames()[0]).toBe("Planciusbuurt-Noord");
+  });
+
+  it("sorts with the quick sort chips and keeps them in step with the headers", async () => {
+    visit("/en/ranking");
+    await screen.findByRole("table");
+    const presets = screen.getByRole("group", { name: "Quick sort" });
+    expect(within(presets).getByRole("radio", { name: "Most thefts" })).toHaveProperty("checked", true);
+
+    fireEvent.click(within(presets).getByRole("radio", { name: "Highest per 1,000 residents" }));
+    expect(header("Per 1,000 residents")?.getAttribute("aria-sort")).toBe("descending");
+    expect(rowNames()).toEqual(["Planciusbuurt-Noord", "Planciusbuurt-Zuid", "Westelijke Eilanden", "Stationsplein e.o."]);
+
+    fireEvent.click(within(presets).getByRole("radio", { name: "Biggest drop" }));
+    expect(header("Change")?.getAttribute("aria-sort")).toBe("ascending");
+    expect(rowNames()[0]).toBe("Planciusbuurt-Noord");
+
+    fireEvent.click(screen.getByRole("button", { name: "Neighbourhood" }));
+    expect(within(presets).getAllByRole("radio").some((radio) => (radio as HTMLInputElement).checked)).toBe(false);
+  });
+
+  it("clears the search with the clear button and returns focus to the field", async () => {
+    visit("/en/ranking");
+    await screen.findByRole("table");
+    const search = screen.getByRole("searchbox", { name: "Search by neighbourhood or district" });
+    expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
+    fireEvent.change(search, { target: { value: "jordaan" } });
+    expect(rowNames()).toEqual(["Westelijke Eilanden"]);
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect((search as HTMLInputElement).value).toBe("");
+    expect(document.activeElement).toBe(search);
+    expect(rowNames()).toHaveLength(4);
+    expect(screen.getByRole("status").textContent).toBe("Showing all 4 neighbourhoods.");
+    expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
   });
 
   it("filters by neighbourhood or district name without caring about diacritics", async () => {
