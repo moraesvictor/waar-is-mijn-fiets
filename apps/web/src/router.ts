@@ -40,13 +40,14 @@ export function navigate(path: string, options: { replace?: boolean } = {}): voi
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-export type Route = "home" | "map" | "ranking" | "about";
+export type Route = "home" | "map" | "ranking" | "about" | "stolen";
 
 const routeSegments: Record<Route, Record<Locale, string>> = {
   home: { en: "", nl: "" },
   map: pathSegments.map,
   ranking: { en: "ranking", nl: "ranking" },
   about: { en: "about", nl: "about" },
+  stolen: pathSegments.stolen,
 };
 
 export function routePath(locale: Locale, route: Route): string {

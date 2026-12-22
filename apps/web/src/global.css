@@ -2234,6 +2234,117 @@ main .about-links a {
   font: var(--text-block-title);
 }
 
+.guide-page h3 {
+  margin: 0;
+  font: var(--text-screen-title);
+}
+
+.guide-page p,
+.guide-tips {
+  font: 400 16px/1.5 var(--font);
+}
+
+.guide-steps {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style-type: "";
+  counter-reset: guide-step;
+}
+
+.guide-step {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  padding-left: 52px;
+  counter-increment: guide-step;
+}
+
+.guide-step::before {
+  content: counter(guide-step);
+  position: absolute;
+  top: -4px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-chip);
+  background: var(--color-orange);
+  color: var(--color-ink);
+  font: var(--text-screen-title);
+}
+
+.guide-page .guide-moped {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+}
+
+.guide-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+main .guide-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  min-height: var(--touch-target);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  font: var(--text-block-title);
+}
+
+.guide-links .icon {
+  flex: none;
+}
+
+.guide-link-text {
+  display: grid;
+  gap: 2px;
+}
+
+main .guide-link-site {
+  color: var(--color-text-secondary);
+  font: var(--text-field-label);
+  font-weight: 400;
+}
+
+.guide-tips {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.guide-tips li::marker {
+  color: var(--color-orange-text);
+}
+
+.guide-entry {
+  margin: var(--space-3) 0 0;
+}
+
+main .guide-entry a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  color: var(--color-text);
+  font: var(--text-block-title);
+  text-underline-offset: 3px;
+}
+
+.guide-page .callout {
+  margin-top: var(--space-4);
+}
+
 .site-footer {
   padding: var(--space-8) var(--space-4);
   color: var(--color-text-inverse);
@@ -2313,7 +2424,7 @@ main .about-links a {
   }
 
   .entry-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .home-links {

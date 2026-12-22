@@ -4,6 +4,7 @@ import { Callout } from "../components/Callout.tsx";
 import { useDocumentTitle } from "../documentTitle.ts";
 import { useI18n } from "../i18n/context.ts";
 import { useSiteText } from "../i18n/siteText.ts";
+import { useStolenText } from "../i18n/stolenText.ts";
 import { Icon, type IconName } from "../icons/Icon.tsx";
 import { Link } from "../Link.tsx";
 import { routePath } from "../router.ts";
@@ -31,6 +32,7 @@ export function HomePage() {
   const i18n = useI18n();
   const { locale, t, integer } = i18n;
   const text = useSiteText();
+  const stolen = useStolenText();
   const [summary] = useResource<SummaryResponse>(dataPaths.summary);
   useDocumentTitle(null);
   const ready = summary.status === "ready" ? summary.data : null;
@@ -60,6 +62,7 @@ export function HomePage() {
           <EntryCard href={routePath(locale, "map")} icon="map" title={text("homeMapTitle")} text={text("homeMapText")} />
           <EntryCard href={routePath(locale, "ranking")} icon="chart" title={text("homeRankingTitle")} text={text("homeRankingText")} />
           <EntryCard href={routePath(locale, "about")} icon="info" title={text("homeAboutTitle")} text={text("homeAboutText")} />
+          <EntryCard href={routePath(locale, "stolen")} icon="list" title={stolen("heading")} text={stolen("cardText")} />
         </ul>
         <ul className="home-links" aria-label={text("homeMoreLabel")}>
           <li>
