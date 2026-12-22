@@ -2337,3 +2337,103 @@ main .about-links a {
     grid-template-columns: 2fr 1.5fr 1fr;
   }
 }
+
+.address-search {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.address-search > label {
+  font: var(--text-field-label);
+}
+
+.address-options {
+  display: grid;
+  margin: 0;
+  padding: var(--space-1) 0;
+  background: var(--color-paper);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-floating);
+}
+
+.address-options[hidden] {
+  display: none;
+}
+
+.address-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-4);
+  border-left: 4px solid transparent;
+  cursor: pointer;
+}
+
+.address-option + .address-option {
+  border-top: 1px solid var(--color-border);
+}
+
+.address-option[aria-selected="true"] {
+  background: var(--color-brand-tint);
+  border-left-color: var(--color-ink);
+}
+
+@media (hover: hover) {
+  .address-option:hover {
+    background: var(--color-brand-tint);
+  }
+}
+
+.address-option > .icon {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+.address-option > span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.address-option strong {
+  font: var(--text-block-title);
+}
+
+.address-option span span {
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.address-status {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.address-status[data-problem] {
+  font: var(--text-body);
+  color: var(--color-text);
+}
+
+.address-status .icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.address-retry {
+  justify-self: start;
+}
+
+.address-note {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}

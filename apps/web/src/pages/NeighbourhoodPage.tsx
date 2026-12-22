@@ -8,7 +8,7 @@ import { useI18n, type I18n } from "../i18n/context.ts";
 import { formatOrdinal } from "../i18n/format.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { Link } from "../Link.tsx";
-import { routePath } from "../router.ts";
+import { mapPath } from "../neighbourhoodRoute.ts";
 import { cityRate, rankByCount, shareOfCity, windowDates } from "./detail.ts";
 import { shareLink } from "../share.ts";
 
@@ -17,12 +17,12 @@ function rangeLabel(i18n: I18n, from: string, to: string): string {
   return dates ? i18n.t("detailWindow", { from: i18n.date(dates.start), to: i18n.date(dates.end) }) : `${from} ${to}`;
 }
 
-function DetailFrame({ heading, children }: { heading: string; children?: ReactNode }) {
+function DetailFrame({ heading, code, children }: { heading: string; code?: string; children?: ReactNode }) {
   const { t, locale } = useI18n();
   return (
     <article className="detail">
       <p className="detail-back">
-        <Link href={routePath(locale, "map")}>
+        <Link href={mapPath(locale, code)}>
           <Icon name="arrow-left" size={20} />
           {t("detailBack")}
         </Link>
@@ -65,7 +65,7 @@ function useNotice(): [string, (text: string) => void] {
   return [notice, setNotice];
 }
 
-function DetailActions({ name }: { name: string }) {
+function DetailActions({ name, code }: { name: string; code: string }) {
   const { t, locale } = useI18n();
   const [notice, notify] = useNotice();
   const share = async () => {
@@ -76,7 +76,7 @@ function DetailActions({ name }: { name: string }) {
   return (
     <>
       <div className="detail-actions" role="group" aria-label={t("detailActions")}>
-        <Link className="action-button" href={routePath(locale, "map")}>
+        <Link className="action-button" href={mapPath(locale, code)}>
           <Icon name="map" size={20} />
           {t("detailSeeOnMap")}
         </Link>
@@ -107,7 +107,7 @@ function Detail({ code }: { code: string }) {
   const failed = summary.status === "error" || list.status === "error";
   if (failed || summary.status !== "ready" || !neighbourhood || list.status !== "ready") {
     return (
-      <DetailFrame heading={t("tableNeighbourhood")}>
+      <DetailFrame heading={t("tableNeighbourhood")} code={code}>
         {failed ? (
           <div className="state state-error" role="alert">
             <p>{t("loadError")}</p>
@@ -140,7 +140,7 @@ function Detail({ code }: { code: string }) {
   const firstPeriod = parsePeriod(summary.data.firstPeriod);
 
   return (
-    <DetailFrame heading={neighbourhood.name}>
+    <DetailFrame heading={neighbourhood.name} code={neighbourhood.code}>
       <p className="detail-meta">
         {t("detailDistrict", { district: neighbourhood.districtName ?? neighbourhood.district })}
         <span aria-hidden="true"> · </span>
@@ -196,7 +196,7 @@ function Detail({ code }: { code: string }) {
         )}
         {series.status === "ready" && <TrendChart name={neighbourhood.name} months={series.data.months} lastFrom={last.from} />}
       </section>
-      <DetailActions name={neighbourhood.name} />
+      <DetailActions name={neighbourhood.name} code={neighbourhood.code} />
       <p className="source">{t("source", { date: i18n.date(summary.data.tableModified) })}</p>
     </DetailFrame>
   );
