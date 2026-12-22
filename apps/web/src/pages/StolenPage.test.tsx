@@ -66,8 +66,8 @@ describe("stolen bike guide", () => {
     visit("/en/stolen");
     const links = within(screen.getByRole("main")).getAllByRole("link");
     const external = links.filter((link) => link.getAttribute("href")?.startsWith("https://"));
-    expect(external).toHaveLength(14);
-    const hosts = ["politie.nl", "rdw.nl", "amsterdam.nl", "rijksoverheid.nl", "verlorenofgevonden.nl"];
+    expect(external).toHaveLength(17);
+    const hosts = ["politie.nl", "rdw.nl", "amsterdam.nl", "rijksoverheid.nl", "verlorenofgevonden.nl", "ns.nl"];
     for (const link of external) {
       const { hostname } = new URL(link.getAttribute("href") ?? "");
       const host = hosts.find((name) => hostname === name || hostname.endsWith(`.${name}`));
@@ -85,6 +85,20 @@ describe("stolen bike guide", () => {
     cleanup();
     visit("/en/stolen");
     expect(screen.getByRole("link", { name: /Collect your bike from the depot/ }).getAttribute("href")).toBe("https://www.amsterdam.nl/en/traffic-transport/bicycle-removed/");
+  });
+
+  it.each([
+    ["/en/stolen", "Where and how to park", "Find a bike park", "https://www.ns.nl/en/bicycle-storage"],
+    ["/nl/gestolen", "Waar en hoe je parkeert", "Vind een fietsenstalling", "https://www.ns.nl/fietsenstallingen"],
+  ])("lists the official bike park pages on %s", (path, region, heading, station) => {
+    visit(path);
+    const section = within(screen.getByRole("region", { name: region }));
+    expect(section.getByRole("heading", { level: 3, name: heading })).toBeTruthy();
+    expect(section.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "https://kaart.amsterdam.nl/fietsparkeren",
+      "https://www.amsterdam.nl/fietsenstallingen",
+      station,
+    ]);
   });
 
   it("translates the route when the language changes", () => {

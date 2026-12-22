@@ -43,6 +43,12 @@ export interface StolenMessages {
   parkingBusy: string;
   parkingRack: string;
   parkingNumber: string;
+  bikeParksHeading: string;
+  bikeParksText: string;
+  bikeParksRules: string;
+  linkBikeParksMap: string;
+  linkBikeParksCity: string;
+  linkBikeParksStation: string;
   parkingMopedHeading: string;
   parkingMopedLocks: string;
   parkingMopedIndoors: string;
@@ -108,6 +114,12 @@ const en: StolenMessages = {
   parkingBusy: "No indoor space? Choose a busy, well-lit spot.",
   parkingRack: "Use the racks where the city asks you to. Around Centraal Station, bikes outside the racks are removed.",
   parkingNumber: "Write down your frame number and keep the proof of purchase, before anything happens.",
+  bikeParksHeading: "Find a bike park",
+  bikeParksText: "The city and the railway company NS run bike parks in Amsterdam. Their own pages show where they are and what applies now.",
+  bikeParksRules: "Check the opening hours before you go. Some places are only for subscribers or do not take cargo bikes and electric scooters.",
+  linkBikeParksMap: "Map of bike parking in Amsterdam",
+  linkBikeParksCity: "City bike parks: addresses, hours and rules",
+  linkBikeParksStation: "Bike parks at train stations",
   parkingMopedHeading: "Moped or scooter",
   parkingMopedLocks: "Always use at least two good locks.",
   parkingMopedIndoors: "Park in a shed, garage or bike shelter when you can.",
@@ -173,6 +185,12 @@ const nl: StolenMessages = {
   parkingBusy: "Geen plek binnen? Kies een drukke, goed verlichte plek.",
   parkingRack: "Gebruik de rekken waar de gemeente dat vraagt. Rond het Centraal Station worden fietsen buiten de rekken weggehaald.",
   parkingNumber: "Schrijf je framenummer op en bewaar je aankoopbewijs, voordat er iets gebeurt.",
+  bikeParksHeading: "Vind een fietsenstalling",
+  bikeParksText: "De gemeente en NS hebben fietsenstallingen in Amsterdam. Op hun eigen pagina's zie je waar ze zijn en wat er nu geldt.",
+  bikeParksRules: "Kijk naar de openingstijden voordat je gaat. Sommige stallingen zijn alleen voor abonnees of laten geen bakfietsen en elektrische scooters toe.",
+  linkBikeParksMap: "Kaart met fietsparkeerplekken in Amsterdam",
+  linkBikeParksCity: "Gemeentelijke stallingen: adressen, tijden en regels",
+  linkBikeParksStation: "Fietsenstallingen op het station",
   parkingMopedHeading: "Brommer of scooter",
   parkingMopedLocks: "Gebruik altijd minstens twee goede sloten.",
   parkingMopedIndoors: "Zet hem als het kan in een schuur, garage of fietsenstalling.",

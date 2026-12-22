@@ -26,6 +26,8 @@ const steps: Step[] = [
 const bikeTips: Key[] = ["parkingFrame", "parkingChain", "parkingIndoors", "parkingBusy", "parkingRack", "parkingNumber"];
 const mopedTips: Key[] = ["parkingMopedLocks", "parkingMopedIndoors", "parkingMopedMark"];
 
+const bikeParkLinks: OfficialLink[] = [officialLinks.bikeParksMap, officialLinks.bikeParksCity, officialLinks.bikeParksStation];
+
 const sourceLinks: OfficialLink[] = [
   officialLinks.government,
   officialLinks.depotPolice,
@@ -107,6 +109,22 @@ function Tips({ heading, tips }: { heading: Key; tips: Key[] }) {
   );
 }
 
+function BikeParks() {
+  const text = useStolenText();
+  return (
+    <>
+      <h3>{text("bikeParksHeading")}</h3>
+      <p>{text("bikeParksText")}</p>
+      <p>{text("bikeParksRules")}</p>
+      <ul className="guide-links">
+        {bikeParkLinks.map((link) => (
+          <OfficialLinkItem key={link.label} link={link} />
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export function StolenPage() {
   const text = useStolenText();
   useDocumentTitle(text("documentTitle"));
@@ -136,6 +154,7 @@ export function StolenPage() {
       <section className="about-section" aria-labelledby="stolen-parking">
         <h2 id="stolen-parking">{text("parkingHeading")}</h2>
         <Tips heading="parkingBikeHeading" tips={bikeTips} />
+        <BikeParks />
         <Tips heading="parkingMopedHeading" tips={mopedTips} />
       </section>
 

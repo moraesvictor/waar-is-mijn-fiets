@@ -51,6 +51,14 @@ export const officialLinks = {
     language: { en: "en", nl: "en" },
   },
   onlineFaq: dutch("linkOnlineFaq", "politie.nl", "https://www.politie.nl/algemeen/internetaangifte/veelgestelde-vragen.html"),
+  bikeParksMap: dutch("linkBikeParksMap", "kaart.amsterdam.nl", "https://kaart.amsterdam.nl/fietsparkeren"),
+  bikeParksCity: dutch("linkBikeParksCity", "amsterdam.nl", "https://www.amsterdam.nl/fietsenstallingen"),
+  bikeParksStation: {
+    label: "linkBikeParksStation",
+    site: "ns.nl",
+    href: { en: "https://www.ns.nl/en/bicycle-storage", nl: "https://www.ns.nl/fietsenstallingen" },
+    language: { en: "en", nl: "nl" },
+  },
   tipsBike: dutch("linkTipsBike", "politie.nl", "https://www.politie.nl/informatie/tips-om-fietsdiefstal-te-voorkomen.html"),
   tipsMoped: dutch("linkTipsMoped", "politie.nl", "https://www.politie.nl/informatie/tips-om-diefstal-brom-of-snorfiets-te-voorkomen.html"),
 } satisfies Record<string, OfficialLink>;
