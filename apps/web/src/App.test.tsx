@@ -82,7 +82,7 @@ describe("loading and errors", () => {
   it("shows an error with a retry button that loads again", async () => {
     vi.unstubAllGlobals();
     let failing = true;
-    const fetch = stubApi((url) => failing && url === "/api/neighbourhoods");
+    const fetch = stubApi((url) => failing && url === "/data/neighbourhoods.json");
     visit("/en/map");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("The theft figures could not be loaded.");
@@ -90,8 +90,8 @@ describe("loading and errors", () => {
     fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("application")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(fetch.mock.calls.filter(([url]) => url === "/api/neighbourhoods")).toHaveLength(2);
-    expect(fetch.mock.calls.filter(([url]) => url === "/api/summary")).toHaveLength(1);
+    expect(fetch.mock.calls.filter(([url]) => url === "/data/neighbourhoods.json")).toHaveLength(2);
+    expect(fetch.mock.calls.filter(([url]) => url === "/data/summary.json")).toHaveLength(1);
   });
 });
 

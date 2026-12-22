@@ -42,7 +42,7 @@ describe("landing page", () => {
 
   it("shows a general introduction while the figures load or fail", async () => {
     vi.unstubAllGlobals();
-    stubApi((url) => url === "/api/summary");
+    stubApi((url) => url === "/data/summary.json");
     visit("/en");
     expect(screen.getByText(/Neighbourhoods only, never addresses\./)).toBeTruthy();
     await waitFor(() => expect(screen.getByText("Official police data").textContent).toBe("Official police data"));
@@ -150,7 +150,8 @@ describe("about page sections", () => {
     const notes = within(screen.getByRole("region", { name: "Breaks in the series" })).getAllByRole("note");
     expect(notes.map((note) => note.querySelector("strong")?.textContent)).toEqual(["July 2018:", "2020 and 2021:"]);
     const sourcesList = within(screen.getByRole("region", { name: "Sources and links" })).getAllByRole("link");
-    expect(sourcesList).toHaveLength(9);
+    expect(sourcesList).toHaveLength(10);
+    expect(within(screen.getByRole("region", { name: "Sources and links" })).getByRole("link", { name: "Open data / API" }).getAttribute("href")).toBe("https://waar-is-mijn-fiets-bff.onrender.com");
     expect(sourcesList.every((link) => link.getAttribute("href")?.startsWith("https://"))).toBe(true);
   });
 

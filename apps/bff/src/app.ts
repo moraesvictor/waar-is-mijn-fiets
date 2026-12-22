@@ -12,6 +12,23 @@ export interface DataSource {
 
 export const RETRY_WITHOUT_DATA_S = 60;
 
+export const API_INDEX = {
+  name: "Waar Is Mijn Fiets? open data API",
+  description: "Registered bike and moped thefts per Amsterdam neighbourhood, by month, from CBS / Politie table 47022NED.",
+  licence: "CC BY 4.0, credit CBS / Politie",
+  source: "https://dataderden.cbs.nl/ODataFeed/odata/47022NED",
+  site: "https://github.com/moraesvictor/waar-is-mijn-fiets",
+  docs: "https://github.com/moraesvictor/waar-is-mijn-fiets#open-data-api",
+  note: "Hosted on a free plan: the first request after a quiet spell can take up to a minute while the server wakes up.",
+  routes: [
+    { method: "GET", path: "/api/summary", description: "City total of the last 12 months against the previous 12, periods, source and table modified date.", example: "/api/summary" },
+    { method: "GET", path: "/api/neighbourhoods", description: "Every neighbourhood with district, residents, thefts in the last and previous 12 months, change and rate per 1,000 residents.", example: "/api/neighbourhoods" },
+    { method: "GET", path: "/api/neighbourhoods/:code/series", description: "Monthly thefts of one neighbourhood since 2012.", example: "/api/neighbourhoods/BU0363AA01/series" },
+    { method: "GET", path: "/api/map", description: "Neighbourhood boundaries as TopoJSON.", example: "/api/map" },
+    { method: "GET", path: "/healthz", description: "Data version once the data is loaded, 503 before that.", example: "/healthz" },
+  ],
+} as const;
+
 const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
@@ -70,6 +87,7 @@ export function createApp(source: DataSource | Data, { onError = () => undefined
   app.use(finalHeaders);
   app.use(cors(allowOrigin));
   app.use(compress());
+  app.get("/", (c) => c.json(API_INDEX));
   app.get("/health", (c) => c.json({ status: "ok", dataReady: data.current() !== null }));
   app.get("/healthz", (c) => {
     const current = data.current();

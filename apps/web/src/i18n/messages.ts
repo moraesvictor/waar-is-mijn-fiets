@@ -84,6 +84,7 @@ export interface PagesMessages {
   aboutCodeHeading: string;
   aboutCode: string;
   aboutCodeLink: string;
+  aboutApiLink: string;
 }
 
 export interface Messages {
@@ -114,8 +115,7 @@ export interface Messages {
   loading: string;
   loadError: string;
   retry: string;
-  serverWaking: string;
-  retryNow: string;
+  loadingBar: string;
   viewLabel: string;
   viewCount: string;
   viewRate: string;
@@ -216,8 +216,7 @@ const en: Messages = {
   loading: "Loading the theft figures…",
   loadError: "The theft figures could not be loaded. Check your connection and try again.",
   retry: "Try again",
-  serverWaking: "The server is waking up after a quiet spell. This can take up to a minute; we keep trying on our own.",
-  retryNow: "Try now",
+  loadingBar: "Loading data",
   viewLabel: "Colour neighbourhoods by",
   viewCount: "Count",
   viewRate: "Per 1,000 residents",
@@ -374,6 +373,7 @@ const en: Messages = {
     aboutCodeHeading: "Open source",
     aboutCode: "The code of this site is open source. You can read it, report a problem or suggest a change.",
     aboutCodeLink: "Source code on GitHub",
+    aboutApiLink: "Open data / API",
   },
 };
 
@@ -405,8 +405,7 @@ const nl: Messages = {
   loading: "Diefstalcijfers laden…",
   loadError: "De diefstalcijfers konden niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
   retry: "Opnieuw proberen",
-  serverWaking: "De server wordt wakker na een rustige periode. Dit kan tot een minuut duren; we blijven het zelf proberen.",
-  retryNow: "Nu proberen",
+  loadingBar: "Gegevens laden",
   viewLabel: "Kleur buurten naar",
   viewCount: "Aantal",
   viewRate: "Per 1.000 inwoners",
@@ -563,6 +562,7 @@ const nl: Messages = {
     aboutCodeHeading: "Open source",
     aboutCode: "De code van deze site is open source. Je kunt hem lezen, een probleem melden of een wijziging voorstellen.",
     aboutCodeLink: "Broncode op GitHub",
+    aboutApiLink: "Open data / API",
   },
 };
 

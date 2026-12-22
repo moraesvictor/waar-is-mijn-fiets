@@ -9,7 +9,7 @@ import { MapPage } from "./pages/MapPage.tsx";
 import { NeighbourhoodPage } from "./pages/NeighbourhoodPage.tsx";
 import { RankingPage } from "./pages/RankingPage.tsx";
 import { navigate, routeFromPath, usePathname } from "./router.ts";
-import { ServerWaking } from "./ServerWaking.tsx";
+import { LoadingBar } from "./LoadingBar.tsx";
 import { SiteFooter, SiteName, SiteNav } from "./SiteNav.tsx";
 
 function useRouteFocus(page: string) {
@@ -38,7 +38,7 @@ function Page() {
         <SiteNav route={route} />
         <LanguageSwitch />
       </header>
-      <ServerWaking />
+      <LoadingBar />
       <main id="main" tabIndex={-1} ref={main}>
         {neighbourhoodCode !== null ? (
           <NeighbourhoodPage code={neighbourhoodCode} />

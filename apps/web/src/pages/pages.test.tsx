@@ -138,7 +138,7 @@ describe("ranking page", () => {
   it("shows an error with a retry button", async () => {
     vi.unstubAllGlobals();
     let failing = true;
-    stubApi((url) => failing && url === "/api/neighbourhoods");
+    stubApi((url) => failing && url === "/data/neighbourhoods.json");
     visit("/en/ranking");
     const alert = await screen.findByRole("alert");
     failing = false;
@@ -174,7 +174,7 @@ describe("about page", () => {
 
   it("keeps the page readable when the update date fails", async () => {
     vi.unstubAllGlobals();
-    stubApi((url) => url === "/api/summary");
+    stubApi((url) => url === "/data/summary.json");
     visit("/en/about");
     expect((await screen.findByRole("alert")).textContent).toContain("The date of the last update could not be loaded.");
     expect(screen.getByRole("heading", { level: 2, name: "Source" })).toBeTruthy();

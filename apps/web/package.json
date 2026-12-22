@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "data": "pnpm --filter @fiets/bff export:static",
+    "data:ensure": "pnpm --filter @fiets/bff export:static --if-missing",
+    "dev": "pnpm run data:ensure && vite",
     "build": "tsc -p tsconfig.json && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
