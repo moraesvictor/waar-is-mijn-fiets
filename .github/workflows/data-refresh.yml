@@ -129,3 +129,16 @@ jobs:
           else
             gh release create "$tag" "${assets[@]}" --target "$GITHUB_SHA" --title "Data ${table_modified:0:7}" --notes-file "$RUNNER_TEMP/notes.md"
           fi
+
+  deploy-site:
+    name: Deploy the site with the new data
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start the Web on Cloudflare workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run web-cloudflare.yml --ref "${{ github.event.repository.default_branch }}"

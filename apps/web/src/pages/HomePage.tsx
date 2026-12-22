@@ -1,4 +1,4 @@
-import type { SummaryResponse } from "@fiets/core";
+import { dataPaths, type SummaryResponse } from "@fiets/core";
 import { useResource } from "../api.ts";
 import { Callout } from "../components/Callout.tsx";
 import { useDocumentTitle } from "../documentTitle.ts";
@@ -31,7 +31,7 @@ export function HomePage() {
   const i18n = useI18n();
   const { locale, t, integer } = i18n;
   const text = useSiteText();
-  const [summary] = useResource<SummaryResponse>("/api/summary");
+  const [summary] = useResource<SummaryResponse>(dataPaths.summary);
   useDocumentTitle(null);
   const ready = summary.status === "ready" ? summary.data : null;
 

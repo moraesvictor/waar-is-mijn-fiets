@@ -19,8 +19,6 @@ jobs:
     name: Build and deploy the site
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
-    env:
-      VITE_API_BASE_URL: ${{ vars.BFF_URL || 'https://waar-is-mijn-fiets-bff.onrender.com' }}
     steps:
       - id: secrets
         name: Check the Cloudflare secrets
@@ -51,7 +49,24 @@ jobs:
       - if: steps.secrets.outputs.ready == 'true'
         run: pnpm install --frozen-lockfile
       - if: steps.secrets.outputs.ready == 'true'
+        name: Write the static data from the latest data release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FIETS_DATA_REPO: ${{ github.repository }}
+        run: pnpm data
+      - if: steps.secrets.outputs.ready == 'true'
         run: pnpm --filter @fiets/web build
+      - if: steps.secrets.outputs.ready == 'true'
+        name: Check the static data
+        run: |
+          set -euo pipefail
+          for f in summary.json neighbourhoods.json map.json; do
+            jq -e . "apps/web/dist/data/$f" > /dev/null
+          done
+          series=$(find apps/web/dist/data/series -name 'BU*.json' | wc -l)
+          expected=$(jq '.neighbourhoods | length' apps/web/dist/data/neighbourhoods.json)
+          echo "Static data: $series series for $expected neighbourhoods, last period $(jq -r .lastPeriod apps/web/dist/data/summary.json)"
+          [ "$series" -eq "$expected" ] && [ "$expected" -gt 0 ]
       - if: steps.secrets.outputs.ready == 'true'
         name: Check that no data files are published
         run: |

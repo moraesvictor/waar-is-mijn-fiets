@@ -30,9 +30,9 @@ export const neighbourhoods: NeighbourhoodsResponse = {
 };
 
 export const routes: Record<string, unknown> = {
-  "/api/summary": summary,
-  "/api/neighbourhoods": neighbourhoods,
-  "/api/map": topologyOf(GRID),
+  "/data/summary.json": summary,
+  "/data/neighbourhoods.json": neighbourhoods,
+  "/data/map.json": topologyOf(GRID),
 };
 
 export const series: SeriesResponse = {
@@ -43,7 +43,7 @@ export const series: SeriesResponse = {
   months: periodRange("2012MM01", "2026MM11").map((period, index) => ({ period, thefts: period === "2018MM10" ? 25 : period.startsWith("2020") ? 1 : (index % 4) + 2 })),
 };
 
-routes["/api/neighbourhoods/BU0363AA01/series"] = series;
+routes["/data/series/BU0363AA01.json"] = series;
 
 export function stubApi(fail: (url: string) => boolean = () => false) {
   const fetch = vi.fn(async (url: string) => {
