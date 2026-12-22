@@ -29,7 +29,7 @@ export function NeighbourhoodPanel({ neighbourhood, onClose, ref: section }: Pro
   return (
     <section ref={section} className="panel" aria-labelledby={heading}>
       <div className="panel-header">
-        <h2 id={heading}>{neighbourhood.name}</h2>
+        <h2 id={heading} tabIndex={-1}>{neighbourhood.name}</h2>
         <button type="button" className="button-secondary" onClick={onClose}>
           {t("panelClose")}
         </button>

@@ -5,13 +5,17 @@ import { useResource } from "../api.ts";
 import { useDocumentTitle } from "../documentTitle.ts";
 import { useI18n, type I18n } from "../i18n/context.ts";
 import { toFeatures } from "../map/geometry.ts";
+import { neighbourhoodAt } from "../map/locate.ts";
 import { Legend } from "../map/Legend.tsx";
 import { buildScale, classRanges, colourFor, NO_RATE, seenColour } from "../map/scale.ts";
 import { Callout } from "../components/Callout.tsx";
 import { Icon } from "../icons/Icon.tsx";
 import { Link } from "../Link.tsx";
 import { useMediaQuery } from "../mediaQuery.ts";
-import { routePath } from "../router.ts";
+import { MAP_SELECTION_PARAM, mapSelectionFromSearch } from "../neighbourhoodRoute.ts";
+import { replaceSearchParam, routePath, useSearch } from "../router.ts";
+import { AddressSearch } from "../search/AddressSearch.tsx";
+import type { Place } from "../search/pdok.ts";
 import { shareLink } from "../share.ts";
 import { changeLabel, rateLabel } from "./labels.ts";
 import { NeighbourhoodPanel } from "./NeighbourhoodPanel.tsx";
@@ -152,9 +156,9 @@ export function MapPage() {
   const [topology, retryTopology] = useResource<Topology>("/api/map");
   useDocumentTitle(i18n.messages.pages.navMap);
   const [view, setView] = useState<View>("count");
-  const [selected, setSelected] = useState<string | null>(null);
+  const requested = mapSelectionFromSearch(useSearch());
+  const [focusRequest, setFocusRequest] = useState(() => (requested ? 1 : 0));
   const stage = useRef<HTMLDivElement>(null);
-  const sheet = useSheet(selected);
   const contentId = useId();
   const wide = useMediaQuery("(min-width: 1024px)", true);
   const [notice, notify] = useNotice();
@@ -170,6 +174,26 @@ export function MapPage() {
   const neighbourhoods = useMemo(() => (list.status === "ready" ? list.data.neighbourhoods : []), [list]);
   const byCode = useMemo(() => new Map(neighbourhoods.map((n) => [n.code, n])), [neighbourhoods]);
   const collection = useMemo(() => (topology.status === "ready" ? toFeatures(topology.data as MapTopology) : null), [topology]);
+  const selected = requested && byCode.has(requested) ? requested : null;
+  const sheet = useSheet(selected);
+  const setSelected = useCallback((code: string | null) => replaceSearchParam(MAP_SELECTION_PARAM, code), []);
+
+  useEffect(() => {
+    if (requested && list.status === "ready" && !byCode.has(requested)) setSelected(null);
+  }, [requested, list.status, byCode, setSelected]);
+
+  const choosePlace = useCallback(
+    (place: Place) => {
+      const code = place.code && byCode.has(place.code) ? place.code : collection ? neighbourhoodAt(collection, place.point) : null;
+      const found = code ? byCode.get(code) : undefined;
+      if (!found) return null;
+      setSelected(found.code);
+      setFocusRequest((n) => n + 1);
+      if (!wide) requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>("h2")?.focus());
+      return found.name;
+    },
+    [byCode, collection, setSelected, wide],
+  );
 
   const scales = useMemo(
     () => ({
@@ -207,11 +231,11 @@ export function MapPage() {
     [byCode, view, plural, i18n],
   );
 
-  const close = useCallback(() => setSelected(null), []);
+  const close = useCallback(() => setSelected(null), [setSelected]);
   const closeAndFocusMap = useCallback(() => {
     setSelected(null);
     stage.current?.querySelector<HTMLElement>('[role="application"]')?.focus();
-  }, []);
+  }, [setSelected]);
 
   const current = selected ? byCode.get(selected) : undefined;
   const format = view === "count" ? integer : (value: number) => decimal(value);
@@ -240,6 +264,11 @@ export function MapPage() {
           </h1>
           <div id={contentId} className="column-content">
             {failed && <LoadError onRetry={retry} />}
+            {list.status === "ready" && collection && (
+              <div className="column-group">
+                <AddressSearch onPlace={choosePlace} />
+              </div>
+            )}
             {list.status === "ready" && (
               <div className="column-group">
                 <ViewSwitch view={view} onChange={setView} />
@@ -260,7 +289,7 @@ export function MapPage() {
         <div className="map-stage" ref={stage}>
           {collection && list.status === "ready" && (
             <Suspense fallback={<p className="map-loading">{t("mapLoading")}</p>}>
-              <NeighbourhoodMap collection={collection} levels={levels} colours={colours} selected={selected} onSelect={setSelected} onClose={close} describe={describe} overlay={panel} />
+              <NeighbourhoodMap collection={collection} levels={levels} colours={colours} selected={selected} focusRequest={focusRequest} onSelect={setSelected} onClose={close} describe={describe} overlay={panel} />
             </Suspense>
           )}
           {!collection && !failed && <p className="map-loading">{t("mapLoading")}</p>}

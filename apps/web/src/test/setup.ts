@@ -31,6 +31,7 @@ export class FakeMap {
   easeTo = vi.fn();
   zoomIn = vi.fn();
   zoomOut = vi.fn();
+  resize = vi.fn();
   touchZoomRotate = { disableRotation: () => undefined };
   constructor({ container }: { container: HTMLElement }) {
     this.container = container;

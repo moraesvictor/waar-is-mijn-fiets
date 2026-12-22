@@ -50,7 +50,7 @@ describe("neighbourhood page", () => {
     expect(within(fact("Compared with Amsterdam")).getByText("of all 12,413 thefts in Amsterdam")).toBeTruthy();
     expect(within(fact("Rank by number of thefts")).getByText("2nd")).toBeTruthy();
     expect(within(fact("Rank by number of thefts")).getByText("of 4 neighbourhoods")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Back to the map" }).getAttribute("href")).toBe("/en/map");
+    expect(screen.getByRole("link", { name: "Back to the map" }).getAttribute("href")).toBe("/en/map?buurt=BU0363AA01");
   });
 
   it("shows only the numbers when there are too few thefts to compare", async () => {
@@ -108,7 +108,7 @@ describe("neighbourhood page", () => {
     expect(within(fact("Plaats op aantal diefstallen")).getByText("2e")).toBeTruthy();
     expect(within(fact("Plaats op aantal diefstallen")).getByText("van 4 buurten")).toBeTruthy();
     expect(fact("Afgelopen 12 maanden").querySelector(".change-badge")?.textContent?.trim()).toBe("33,3% minder");
-    expect(screen.getByRole("link", { name: "Bekijk op de kaart" }).getAttribute("href")).toBe("/nl/kaart");
+    expect(screen.getByRole("link", { name: "Bekijk op de kaart" }).getAttribute("href")).toBe("/nl/kaart?buurt=BU0363AA01");
     expect(screen.getByRole("button", { name: "Delen" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "EN, English" }).getAttribute("href")).toBe("/en/neighbourhood/BU0363AA01");
   });
@@ -120,7 +120,7 @@ describe("neighbourhood page", () => {
     await screen.findByRole("heading", { level: 1, name: "Planciusbuurt-Noord" });
     const actions = screen.getByRole("group", { name: "Actions" });
     const map = within(actions).getByRole("link", { name: "See on the map" });
-    expect(map.getAttribute("href")).toBe("/en/map");
+    expect(map.getAttribute("href")).toBe("/en/map?buurt=BU0363AA01");
     fireEvent.click(within(actions).getByRole("button", { name: "Share" }));
     await waitFor(() => expect(screen.getByText("Link copied").getAttribute("role")).toBe("status"));
     expect(writeText).toHaveBeenCalledWith(window.location.href);
@@ -183,7 +183,9 @@ describe("neighbourhood page", () => {
     expect(document.activeElement).toBe(heading);
     fireEvent.click(screen.getByRole("link", { name: "Back to the map" }));
     expect(window.location.pathname).toBe("/en/map");
+    expect(window.location.search).toBe("?buurt=BU0363AA01");
     expect(document.title).toBe("Map | Waar Is Mijn Fiets?");
     expect(await screen.findByRole("application")).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Planciusbuurt-Noord" })).toBeTruthy();
   });
 });

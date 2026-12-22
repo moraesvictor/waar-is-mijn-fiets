@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { localizedPath } from "./i18n/locales.ts";
-import { neighbourhoodCodeFromPath, neighbourhoodPath } from "./neighbourhoodRoute.ts";
+import { mapPath, mapSelectionFromSearch, neighbourhoodCodeFromPath, neighbourhoodPath } from "./neighbourhoodRoute.ts";
 
 describe("neighbourhood route", () => {
   it("builds the localized path", () => {
@@ -24,5 +24,19 @@ describe("neighbourhood route", () => {
     expect(localizedPath("/en/neighbourhood/BU0363AF09", "nl")).toBe("/nl/buurt/BU0363AF09");
     expect(localizedPath("/nl/buurt/BU0363AF09", "en")).toBe("/en/neighbourhood/BU0363AF09");
     expect(localizedPath("/en/buurt/BU0363AF09", "en")).toBe("/en/neighbourhood/BU0363AF09");
+  });
+
+  it("builds the map link with the neighbourhood selected", () => {
+    expect(mapPath("en", "BU0363AF09")).toBe("/en/map?buurt=BU0363AF09");
+    expect(mapPath("nl", "BU0363AF09")).toBe("/nl/kaart?buurt=BU0363AF09");
+    expect(mapPath("en")).toBe("/en/map");
+    expect(mapPath("nl", null)).toBe("/nl/kaart");
+  });
+
+  it("reads the selected neighbourhood from the query", () => {
+    expect(mapSelectionFromSearch("?buurt=BU0363AF09")).toBe("BU0363AF09");
+    expect(mapSelectionFromSearch("?buurt=%20")).toBeNull();
+    expect(mapSelectionFromSearch("?other=1")).toBeNull();
+    expect(mapSelectionFromSearch("")).toBeNull();
   });
 });

@@ -71,13 +71,14 @@ interface Props {
   levels: ReadonlyMap<string, number>;
   colours: readonly string[];
   selected: string | null;
+  focusRequest?: number;
   onSelect: (code: string) => void;
   onClose: () => void;
   describe: (code: string) => string;
   overlay: RefObject<HTMLElement | null>;
 }
 
-export function NeighbourhoodMap({ collection, levels, colours, selected, onSelect, onClose, describe, overlay }: Props) {
+export function NeighbourhoodMap({ collection, levels, colours, selected, focusRequest = 0, onSelect, onClose, describe, overlay }: Props) {
   const { t } = useI18n();
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
@@ -118,7 +119,7 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, onSele
   }, [onSelect]);
 
   const reveal = useCallback(
-    (code: string) => {
+    (code: string, force = false) => {
       const map = mapRef.current;
       const feature = byCode.get(code);
       const element = container.current;
@@ -128,7 +129,7 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, onSele
       const bounds = boundsOf({ type: "FeatureCollection", features: [feature] });
       const [south, north] = [map.project(bounds[0]), map.project(bounds[1])];
       const box = { left: south.x, right: north.x, top: north.y, bottom: south.y };
-      if (!needsMove(box, { width: element.clientWidth, height: element.clientHeight }, padding)) return;
+      if (!force && !needsMove(box, { width: element.clientWidth, height: element.clientHeight }, padding)) return;
       const fit = map.cameraForBounds(bounds, { padding })?.zoom;
       const zoom = fit === undefined ? map.getZoom() : targetZoom(map.getZoom(), fit);
       const center: [number, number] = [(bounds[0][0] + bounds[1][0]) / 2, (bounds[0][1] + bounds[1][1]) / 2];
@@ -239,9 +240,14 @@ export function NeighbourhoodMap({ collection, levels, colours, selected, onSele
     map.getSource<GeoJSONSource>("highlights")?.setData({ type: "FeatureCollection", features });
   }, [ready, selected, active, byCode]);
 
+  const revealed = useRef(0);
   useEffect(() => {
-    if (ready && selected) reveal(selected);
-  }, [ready, selected, reveal]);
+    if (!ready || !selected) return;
+    const force = revealed.current !== focusRequest;
+    revealed.current = focusRequest;
+    if (force) mapRef.current?.resize();
+    reveal(selected, force);
+  }, [ready, selected, reveal, focusRequest]);
 
   const startingPoint = (): string | null => {
     if (selected && centresKm.has(selected)) return selected;
