@@ -56,6 +56,14 @@ describe("getJson", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("<!doctype html>", { status: 200, headers: { "content-type": "text/html" } })));
     await expect(getJson("/data/x.json")).rejects.toBeInstanceOf(ApiError);
   });
+
+  it("asks again past the browser cache when a page was cached in place of the data", async () => {
+    const page = new Response("<!doctype html>", { status: 200, headers: { "content-type": "text/html" } });
+    const fetch = vi.fn().mockResolvedValueOnce(page).mockResolvedValueOnce(json({ ok: true }));
+    vi.stubGlobal("fetch", fetch);
+    await expect(getJson("/data/x.json")).resolves.toEqual({ ok: true });
+    expect(fetch).toHaveBeenLastCalledWith("/data/x.json", { headers: { accept: "application/json" }, cache: "reload" });
+  });
 });
 
 describe("useResource", () => {

@@ -117,7 +117,7 @@ function Detail({ code }: { code: string }) {
                 if (list.status === "error") retryList();
               }} />
         ) : (
-          <p className="state" role="status">
+          <p className="state state-page-loading" role="status">
             {t("detailLoading")}
           </p>
         )}

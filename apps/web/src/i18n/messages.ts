@@ -133,6 +133,8 @@ export interface Messages {
   mapCanvas: string;
   mapCredits: string;
   mapLoading: string;
+  mapError: string;
+  mapReload: string;
   zoomIn: string;
   zoomOut: string;
   panelClose: string;
@@ -237,6 +239,8 @@ const en: Messages = {
   mapCanvas: "Map image",
   mapCredits: "Show or hide the map credits",
   mapLoading: "Loading the map…",
+  mapError: "The map could not be loaded. The site may have been updated while this page was open.",
+  mapReload: "Reload the page",
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
   panelClose: "Close",
@@ -429,6 +433,8 @@ const nl: Messages = {
   mapCanvas: "Kaartbeeld",
   mapCredits: "Bronvermelding van de kaart tonen of verbergen",
   mapLoading: "Kaart laden…",
+  mapError: "De kaart kon niet worden geladen. Misschien is de site bijgewerkt terwijl deze pagina open stond.",
+  mapReload: "Pagina opnieuw laden",
   zoomIn: "Inzoomen",
   zoomOut: "Uitzoomen",
   panelClose: "Sluiten",
