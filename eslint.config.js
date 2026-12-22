@@ -5,11 +5,11 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/node_modules/**", "**/coverage/**", "spikes/**"] },
+  { ignores: ["**/dist/**", "**/node_modules/**", "**/coverage/**", "**/playwright-report/**", "**/test-results/**", "spikes/**"] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
-    files: ["apps/bff/**/*.ts", "apps/pipeline/**/*.ts", "packages/**/*.ts", "*.js"],
+    files: ["apps/bff/**/*.ts", "apps/e2e/**/*.ts", "apps/pipeline/**/*.ts", "packages/**/*.ts", "*.js"],
     languageOptions: { globals: globals.node },
   },
   {

@@ -13,6 +13,7 @@
     "pipeline": "pnpm --filter @fiets/pipeline start",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
+    "e2e": "pnpm --filter @fiets/e2e e2e",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "data": "pnpm --filter @fiets/web data"
