@@ -34,9 +34,9 @@ describe("landing page", () => {
 
   it("introduces the site in Dutch", async () => {
     visit("/nl");
-    expect(screen.getByRole("heading", { level: 1, name: "Waar en hoe vaak fietsen en brommers worden gestolen in Amsterdam" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Waar en hoe vaak er in Amsterdam fietsen en brommers worden gestolen" })).toBeTruthy();
     expect(await screen.findByText("Officiële politiecijfers · bijgewerkt op 17 december 2026")).toBeTruthy();
-    expect(screen.getByText(/registreerde de politie 12\.413 fiets- en brommerdiefstallen/).textContent).toContain("6,2% minder dan de 12 maanden ervoor.");
+    expect(screen.getByText(/registreerde de politie 12\.413 fiets- en brommerdiefstallen/).textContent).toContain("6,2% minder dan in de 12 maanden ervoor.");
     expect(screen.getByRole("heading", { level: 2, name: "Waar wil je beginnen?" })).toBeTruthy();
   });
 
@@ -159,7 +159,7 @@ describe("about page sections", () => {
     visit("/nl/about");
     const facts = screen.getByRole("region", { name: "In het kort" });
     await within(facts).findByText("17 december 2026");
-    expect(within(facts).getByText("Verborgen onder 200 inwoners")).toBeTruthy();
+    expect(within(facts).getByText("Niet getoond onder 200 inwoners")).toBeTruthy();
     expect(within(facts).getByText("Vanaf 30 diefstallen in elke periode van 12 maanden. Onder 5% heet het stabiel.")).toBeTruthy();
     const notes = within(screen.getByRole("region", { name: "Breuken in de reeks" })).getAllByRole("note");
     expect(notes.map((note) => note.querySelector("strong")?.textContent)).toEqual(["Juli 2018:", "2020 en 2021:"]);
