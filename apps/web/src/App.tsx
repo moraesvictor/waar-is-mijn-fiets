@@ -1,16 +1,16 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { I18nProvider } from "./i18n/I18nProvider.tsx";
-import { useI18n } from "./i18n/context.ts";
 import { localeFromPath, localizedPath, preferredLocale } from "./i18n/locales.ts";
 import { LanguageSwitch } from "./LanguageSwitch.tsx";
 import { neighbourhoodCodeFromPath } from "./neighbourhoodRoute.ts";
 import { AboutPage } from "./pages/AboutPage.tsx";
+import { HomePage } from "./pages/HomePage.tsx";
 import { MapPage } from "./pages/MapPage.tsx";
 import { NeighbourhoodPage } from "./pages/NeighbourhoodPage.tsx";
 import { RankingPage } from "./pages/RankingPage.tsx";
 import { navigate, routeFromPath, usePathname } from "./router.ts";
 import { ServerWaking } from "./ServerWaking.tsx";
-import { SiteFooter, SiteNav } from "./SiteNav.tsx";
+import { SiteFooter, SiteName, SiteNav } from "./SiteNav.tsx";
 
 function useRouteFocus(page: string) {
   const main = useRef<HTMLElement>(null);
@@ -27,15 +27,14 @@ function useRouteFocus(page: string) {
 }
 
 function Page() {
-  const { t } = useI18n();
   const pathname = usePathname();
   const neighbourhoodCode = neighbourhoodCodeFromPath(pathname);
   const route = neighbourhoodCode === null ? routeFromPath(pathname) : null;
-  const main = useRouteFocus(neighbourhoodCode === null ? `route:${route ?? "map"}` : `neighbourhood:${neighbourhoodCode}`);
+  const main = useRouteFocus(neighbourhoodCode === null ? `route:${route ?? "home"}` : `neighbourhood:${neighbourhoodCode}`);
   return (
     <>
       <header className="site-header">
-        <span className="site-name">{t("siteTitle")}</span>
+        <SiteName route={route} />
         <SiteNav route={route} />
         <LanguageSwitch />
       </header>
@@ -47,8 +46,10 @@ function Page() {
           <RankingPage />
         ) : route === "about" ? (
           <AboutPage />
-        ) : (
+        ) : route === "map" ? (
           <MapPage />
+        ) : (
+          <HomePage />
         )}
       </main>
       <SiteFooter />
@@ -63,7 +64,7 @@ export function App() {
 
   useLayoutEffect(() => {
     const canonical = localizedPath(pathname, locale);
-    if (!routeLocale || (neighbourhoodCodeFromPath(pathname) !== null && canonical !== pathname)) navigate(canonical, { replace: true });
+    if (!routeLocale || canonical !== pathname) navigate(canonical, { replace: true });
   }, [routeLocale, pathname, locale]);
 
   return (

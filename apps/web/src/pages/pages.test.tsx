@@ -118,8 +118,9 @@ describe("about page", () => {
     }
     expect(screen.getByText(/fewer than 200 residents/)).toBeTruthy();
     expect(screen.getByText(/at least 30 thefts/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Source code on GitHub" }).getAttribute("href")).toBe("https://github.com/moraesvictor/waar-is-mijn-fiets");
-    expect(screen.getByRole("link", { name: "CC BY 4.0 licence" }).getAttribute("href")).toBe("https://creativecommons.org/licenses/by/4.0/");
+    const main = screen.getByRole("main");
+    expect(within(main).getByRole("link", { name: "Source code on GitHub" }).getAttribute("href")).toBe("https://github.com/moraesvictor/waar-is-mijn-fiets");
+    expect(within(main).getByRole("link", { name: "CC BY 4.0 licence" }).getAttribute("href")).toBe("https://creativecommons.org/licenses/by/4.0/");
     expect(document.title).toBe("About the data | Waar Is Mijn Fiets?");
   });
 
@@ -143,11 +144,11 @@ describe("about page", () => {
 
 describe("site navigation", () => {
   it("marks the active page and moves between pages", async () => {
-    visit("/en");
+    visit("/en/map");
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "Map" }).getAttribute("aria-current")).toBe("page");
     expect(within(nav).getByRole("link", { name: "Ranking" }).getAttribute("aria-current")).toBeNull();
-    expect(document.title).toBe("Waar Is Mijn Fiets?");
+    expect(document.title).toBe("Map | Waar Is Mijn Fiets?");
 
     fireEvent.click(within(nav).getByRole("link", { name: "Ranking" }));
     expect(window.location.pathname).toBe("/en/ranking");
@@ -193,7 +194,7 @@ describe("site navigation", () => {
   });
 
   it("shows the source and licence in the footer and links the map table to the ranking", async () => {
-    visit("/en");
+    visit("/en/map");
     const footer = screen.getByRole("contentinfo");
     expect(footer.textContent).toContain("Data: CBS / Politie, table 47022NED, licence CC BY 4.0.");
     expect(within(footer).getByRole("link", { name: "About the data" }).getAttribute("href")).toBe("/en/about");

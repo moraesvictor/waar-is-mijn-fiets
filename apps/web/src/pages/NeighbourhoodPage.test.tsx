@@ -38,7 +38,7 @@ describe("neighbourhood page", () => {
     expect(within(fact("Per 1,000 residents")).getByText("Amsterdam as a whole: 2,938.0 per 1,000 residents")).toBeTruthy();
     expect(within(fact("Compared with Amsterdam")).getByText("0.3% of all 12,413 thefts in Amsterdam")).toBeTruthy();
     expect(within(fact("Rank by number of thefts")).getByText("2nd of 4 neighbourhoods")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Back to the map" }).getAttribute("href")).toBe("/en");
+    expect(screen.getByRole("link", { name: "Back to the map" }).getAttribute("href")).toBe("/en/map");
   });
 
   it("shows only the numbers when there are too few thefts to compare", async () => {
@@ -126,7 +126,7 @@ describe("neighbourhood page", () => {
   });
 
   it("opens from the map panel and goes back to the map", async () => {
-    visit("/en");
+    visit("/en/map");
     const map = await screen.findByRole("application");
     await waitFor(() => expect(map.getAttribute("aria-busy")).toBe("false"));
     act(() => maps.at(-1)?.handlers.get("click:fill")?.({ features: [{ properties: { code: "BU0363AA01" } }] }));
@@ -138,8 +138,8 @@ describe("neighbourhood page", () => {
     const heading = await screen.findByRole("heading", { level: 1, name: "Planciusbuurt-Noord" });
     expect(document.activeElement).toBe(heading);
     fireEvent.click(screen.getByRole("link", { name: "Back to the map" }));
-    expect(window.location.pathname).toBe("/en");
-    expect(document.title).toBe("Waar Is Mijn Fiets?");
+    expect(window.location.pathname).toBe("/en/map");
+    expect(document.title).toBe("Map | Waar Is Mijn Fiets?");
     expect(await screen.findByRole("application")).toBeTruthy();
   });
 });
