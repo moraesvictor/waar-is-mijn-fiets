@@ -1,4 +1,4 @@
-import { parsePeriod, RATE_MIN_RESIDENTS, STABLE_CHANGE_PERCENT, TREND_MIN_THEFTS, type NeighbourhoodsResponse, type NeighbourhoodSummary } from "@fiets/core";
+import { dataPaths, parsePeriod, RATE_MIN_RESIDENTS, STABLE_CHANGE_PERCENT, TREND_MIN_THEFTS, type NeighbourhoodsResponse, type NeighbourhoodSummary } from "@fiets/core";
 import { Fragment, useDeferredValue, useId, useMemo, useRef, useState } from "react";
 import { useResource } from "../api.ts";
 import { Callout } from "../components/Callout.tsx";
@@ -234,7 +234,7 @@ function Ranking({ data }: { data: NeighbourhoodsResponse }) {
 export function RankingPage() {
   const { t, integer, locale } = useI18n();
   const text = usePageText();
-  const [list, retry] = useResource<NeighbourhoodsResponse>("/api/neighbourhoods");
+  const [list, retry] = useResource<NeighbourhoodsResponse>(dataPaths.neighbourhoods);
   useDocumentTitle(text("rankingTitle"));
 
   return (

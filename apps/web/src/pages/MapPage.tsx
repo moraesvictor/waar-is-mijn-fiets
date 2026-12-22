@@ -1,4 +1,4 @@
-import { parsePeriod, RATE_MIN_RESIDENTS, type NeighbourhoodsResponse, type SummaryResponse } from "@fiets/core";
+import { dataPaths, parsePeriod, RATE_MIN_RESIDENTS, type NeighbourhoodsResponse, type SummaryResponse } from "@fiets/core";
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import type { Topology } from "topojson-specification";
 import { useResource } from "../api.ts";
@@ -151,9 +151,9 @@ type MapTopology = Parameters<typeof toFeatures>[0];
 export function MapPage() {
   const i18n = useI18n();
   const { t, integer, decimal, plural } = i18n;
-  const [summary, retrySummary] = useResource<SummaryResponse>("/api/summary");
-  const [list, retryList] = useResource<NeighbourhoodsResponse>("/api/neighbourhoods");
-  const [topology, retryTopology] = useResource<Topology>("/api/map");
+  const [summary, retrySummary] = useResource<SummaryResponse>(dataPaths.summary);
+  const [list, retryList] = useResource<NeighbourhoodsResponse>(dataPaths.neighbourhoods);
+  const [topology, retryTopology] = useResource<Topology>(dataPaths.map);
   useDocumentTitle(i18n.messages.pages.navMap);
   const [view, setView] = useState<View>("count");
   const requested = mapSelectionFromSearch(useSearch());

@@ -1,4 +1,4 @@
-import { isAmsterdamNeighbourhoodCode, parsePeriod, RATE_MIN_RESIDENTS, STABLE_CHANGE_PERCENT, type NeighbourhoodsResponse, type SeriesResponse, type SummaryResponse } from "@fiets/core";
+import { dataPaths, isAmsterdamNeighbourhoodCode, parsePeriod, RATE_MIN_RESIDENTS, STABLE_CHANGE_PERCENT, type NeighbourhoodsResponse, type SeriesResponse, type SummaryResponse } from "@fiets/core";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { useResource } from "../api.ts";
 import { useDocumentTitle } from "../documentTitle.ts";
@@ -95,9 +95,9 @@ function DetailActions({ name, code }: { name: string; code: string }) {
 function Detail({ code }: { code: string }) {
   const i18n = useI18n();
   const { t, plural, integer, decimal, percent } = i18n;
-  const [summary, retrySummary] = useResource<SummaryResponse>("/api/summary");
-  const [list, retryList] = useResource<NeighbourhoodsResponse>("/api/neighbourhoods");
-  const [series, retrySeries] = useResource<SeriesResponse>(`/api/neighbourhoods/${code}/series`);
+  const [summary, retrySummary] = useResource<SummaryResponse>(dataPaths.summary);
+  const [list, retryList] = useResource<NeighbourhoodsResponse>(dataPaths.neighbourhoods);
+  const [series, retrySeries] = useResource<SeriesResponse>(dataPaths.series(code));
   const neighbourhood = list.status === "ready" ? list.data.neighbourhoods.find((n) => n.code === code) : undefined;
   useDocumentTitle(neighbourhood ? t("detailDocumentTitle", { name: neighbourhood.name }) : null);
   const chartHeading = useId();
