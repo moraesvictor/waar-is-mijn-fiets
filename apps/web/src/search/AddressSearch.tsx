@@ -69,6 +69,11 @@ export function AddressSearch({ onPlace }: Props) {
 
   useEffect(() => () => pending.current?.abort(), []);
 
+  const activeId = open && index >= 0 ? optionId(index) : undefined;
+  useEffect(() => {
+    if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: "nearest" });
+  }, [activeId]);
+
   const change = (next: string) => {
     pending.current?.abort();
     setValue(next);
@@ -138,6 +143,11 @@ export function AddressSearch({ onPlace }: Props) {
     input.current?.focus();
   };
 
+  const searchAgain = () => {
+    input.current?.focus();
+    retry();
+  };
+
   const status =
     outcome.status === "locating"
       ? text("searchLocating")
@@ -173,7 +183,7 @@ export function AddressSearch({ onPlace }: Props) {
           aria-expanded={open}
           aria-controls={listId}
           aria-autocomplete="list"
-          aria-activedescendant={open && index >= 0 ? optionId(index) : undefined}
+          aria-activedescendant={activeId}
           aria-describedby={`${id}-note`}
           autoComplete="off"
           spellCheck={false}
@@ -217,7 +227,7 @@ export function AddressSearch({ onPlace }: Props) {
         {status}
       </p>
       {outcome.status === "none" && suggestions.status === "error" && (
-        <button type="button" className="button-secondary address-retry" onClick={retry}>
+        <button type="button" className="button-secondary address-retry" onClick={searchAgain}>
           {text("searchRetry")}
         </button>
       )}

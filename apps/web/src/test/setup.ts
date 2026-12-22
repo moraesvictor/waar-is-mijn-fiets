@@ -91,3 +91,5 @@ export class FakeMap {
 vi.mock("maplibre-gl/dist/maplibre-gl-worker.mjs?url", () => ({ default: "" }));
 vi.mock("maplibre-gl/dist/maplibre-gl.css", () => ({}));
 vi.mock("maplibre-gl", () => ({ Map: FakeMap, AttributionControl: vi.fn(), GeolocateControl: FakeGeolocate, setWorkerUrl: () => undefined }));
+
+Element.prototype.scrollIntoView = () => undefined;

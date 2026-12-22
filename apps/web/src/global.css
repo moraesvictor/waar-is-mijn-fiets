@@ -1539,6 +1539,7 @@ tbody .ranking-name {
   margin-top: calc(var(--radius-sheet) * -1);
   padding: 0 var(--space-4) var(--space-3);
   overflow-y: auto;
+  scroll-padding-top: var(--touch-target);
   background: var(--color-paper);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   box-shadow: var(--shadow-sheet);
@@ -1763,13 +1764,17 @@ tbody .ranking-name {
   min-height: 48px;
   padding: 0 var(--space-3);
   font: var(--text-block-title);
-  white-space: nowrap;
+  text-align: center;
   color: var(--color-text);
   text-decoration: none;
   background: var(--color-paper);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-card);
   cursor: pointer;
+}
+
+.action-button .icon {
+  flex: none;
 }
 
 main .action-button {
@@ -2559,4 +2564,92 @@ main .guide-entry a {
   margin: 0;
   font: var(--text-caption);
   color: var(--color-text-secondary);
+}
+
+.map-controls:has(:focus-visible),
+.map-canvas .maplibregl-ctrl-bottom-right:has(:focus-visible) {
+  z-index: 5;
+}
+
+.ranking-table tbody a {
+  scroll-margin-top: 72px;
+}
+
+@media (max-width: 959px) {
+  .ranking-scroll {
+    scroll-padding-right: 2rem;
+    scroll-padding-left: 17.5rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .ranking-table .ranking-rank,
+  .ranking-table thead th.ranking-rank {
+    left: auto;
+  }
+
+  .ranking-table .ranking-name,
+  .ranking-table thead th:nth-child(2) {
+    left: 0;
+  }
+
+  .ranking-table tbody .ranking-name {
+    min-width: 7rem;
+    max-width: 7rem;
+  }
+
+  .ranking-name a {
+    overflow-wrap: anywhere;
+  }
+
+  .ranking-scroll {
+    scroll-padding-left: 11.5rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .search-box:focus-within,
+  .chip:has(input:focus-visible) {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .language-switch a[aria-current="page"] {
+    box-sizing: border-box;
+    border: 2px solid LinkText;
+  }
+
+  .map-canvas .maplibregl-ctrl-attrib-button {
+    forced-color-adjust: none;
+    background-color: #ffffff;
+  }
+
+  .sheet-handle span {
+    background: ButtonText;
+  }
+
+  .legend-swatch,
+  .trend-key-line,
+  .trend-key-band {
+    forced-color-adjust: none;
+  }
+
+  .address-option {
+    border-left-color: Canvas;
+  }
+
+  .address-option[aria-selected="true"] {
+    border-left-color: Highlight;
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+
+  .trend-chart {
+    forced-color-adjust: none;
+    background: var(--color-paper);
+  }
+
+  .loading-bar-fill {
+    background: Highlight;
+  }
 }
