@@ -7,7 +7,7 @@ const contents = Object.fromEntries(
   ]),
 );
 
-export const ICON_NAMES = ["arrow-down", "arrow-left", "arrow-up", "chart", "check", "close", "equals", "info", "list", "locate", "map", "search", "share", "sort"] as const;
+export const ICON_NAMES = ["arrow-down", "arrow-left", "arrow-up", "chart", "check", "chevron", "close", "equals", "info", "list", "locate", "map", "search", "share", "sort"] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
 

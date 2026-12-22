@@ -1,7 +1,11 @@
 import { parsePeriod, RATE_MIN_RESIDENTS, STABLE_CHANGE_PERCENT, TREND_MIN_THEFTS, type SummaryResponse } from "@fiets/core";
+import type { ReactNode } from "react";
 import { useResource } from "../api.ts";
 import { useDocumentTitle } from "../documentTitle.ts";
+import { Callout } from "../components/Callout.tsx";
 import { useI18n, type I18n } from "../i18n/context.ts";
+import { useSiteText } from "../i18n/siteText.ts";
+import { Icon } from "../icons/Icon.tsx";
 import { usePageText } from "./text.ts";
 
 export const sources = {
@@ -21,11 +25,12 @@ function monthLabel(i18n: I18n, period: string): string {
   return parsed ? i18n.monthYear(parsed.year, parsed.month) : period;
 }
 
-function Updated() {
+type Summary = ReturnType<typeof useResource<SummaryResponse>>;
+
+function Updated({ summary: [summary, retry] }: { summary: Summary }) {
   const i18n = useI18n();
   const { t } = i18n;
   const text = usePageText();
-  const [summary, retry] = useResource<SummaryResponse>("/api/summary");
   if (summary.status === "loading") {
     return (
       <p className="state" role="status">
@@ -47,77 +52,134 @@ function Updated() {
   return <p className="about-updated">{text("aboutUpdated", { date: i18n.date(tableModified), from: monthLabel(i18n, firstPeriod), to: monthLabel(i18n, lastPeriod) })}</p>;
 }
 
-function ExternalLinks({ links }: { links: [string, string][] }) {
+function Facts({ summary }: { summary: SummaryResponse | null }) {
+  const i18n = useI18n();
+  const { integer, percent } = i18n;
+  const site = useSiteText();
+  const dated: [string, string][] = summary
+    ? [
+        [site("factUpdated"), i18n.date(summary.tableModified)],
+        [site("factPeriod"), site("factPeriodValue", { from: monthLabel(i18n, summary.firstPeriod), to: monthLabel(i18n, summary.lastPeriod) })],
+      ]
+    : [];
+  const facts: [string, string][] = [
+    [site("factSource"), site("factSourceValue")],
+    [site("factCategory"), site("factCategoryValue")],
+    [site("factLicence"), site("factLicenceValue")],
+    ...dated,
+    [site("factRate"), site("factRateValue", { count: integer(RATE_MIN_RESIDENTS) })],
+    [site("factChange"), site("factChangeValue", { count: integer(TREND_MIN_THEFTS), threshold: percent(STABLE_CHANGE_PERCENT / 100, 0) })],
+  ];
   return (
-    <ul className="about-links">
-      {links.map(([href, label]) => (
-        <li key={href}>
-          <a href={href}>{label}</a>
-        </li>
-      ))}
-    </ul>
+    <section className="about-section" aria-labelledby="about-facts">
+      <h2 id="about-facts">{site("aboutFactsHeading")}</h2>
+      <dl className="about-facts">
+        {facts.map(([term, value]) => (
+          <div key={term}>
+            <dt>{term}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function Section({ id, heading, children }: { id: string; heading: string; children: ReactNode }) {
+  return (
+    <section className="about-section" aria-labelledby={`about-${id}`}>
+      <h2 id={`about-${id}`}>{heading}</h2>
+      {children}
+    </section>
   );
 }
 
 export function AboutPage() {
   const { integer, percent } = useI18n();
   const text = usePageText();
+  const site = useSiteText();
+  const summary = useResource<SummaryResponse>("/api/summary");
   useDocumentTitle(text("aboutTitle"));
+  const links: [string, string][] = [
+    [sources.table, text("aboutSourceTable")],
+    [sources.feed, text("aboutSourceFeed")],
+    [sources.licence, text("aboutLicenceLink")],
+    [sources.definitions, text("aboutCategoryLink")],
+    [sources.veiligheidsmonitor, text("aboutReportedLink")],
+    [sources.pdok, text("aboutMapPdok")],
+    [sources.openFreeMap, text("aboutMapOpenFreeMap")],
+    [sources.osm, text("aboutMapOsm")],
+    [sources.repository, text("aboutCodeLink")],
+  ];
 
   return (
     <article className="page about-page">
-      <h1 tabIndex={-1}>{text("aboutTitle")}</h1>
-      <p className="page-intro">{text("aboutIntro")}</p>
-      <Updated />
+      <header className="about-header">
+        <h1 tabIndex={-1}>{text("aboutTitle")}</h1>
+        <p className="page-intro">{text("aboutIntro")}</p>
+        <Updated summary={summary} />
+      </header>
 
-      <h2>{text("aboutSourceHeading")}</h2>
-      <p>{text("aboutSource")}</p>
-      <ExternalLinks
-        links={[
-          [sources.table, text("aboutSourceTable")],
-          [sources.feed, text("aboutSourceFeed")],
-        ]}
-      />
+      <Facts summary={summary[0].status === "ready" ? summary[0].data : null} />
 
-      <h2>{text("aboutLicenceHeading")}</h2>
-      <p>{text("aboutLicence")}</p>
-      <ExternalLinks links={[[sources.licence, text("aboutLicenceLink")]]} />
+      <Section id="source" heading={text("aboutSourceHeading")}>
+        <p>{text("aboutSource")}</p>
+      </Section>
 
-      <h2>{text("aboutCategoryHeading")}</h2>
-      <p>{text("aboutCategory")}</p>
-      <ExternalLinks links={[[sources.definitions, text("aboutCategoryLink")]]} />
+      <Section id="licence" heading={text("aboutLicenceHeading")}>
+        <p>{text("aboutLicence")}</p>
+      </Section>
 
-      <h2>{text("aboutLevelHeading")}</h2>
-      <p>{text("aboutLevel")}</p>
+      <Section id="category" heading={text("aboutCategoryHeading")}>
+        <p>{text("aboutCategory")}</p>
+      </Section>
 
-      <h2>{text("aboutReportedHeading")}</h2>
-      <p>{text("aboutReported")}</p>
-      <ExternalLinks links={[[sources.veiligheidsmonitor, text("aboutReportedLink")]]} />
+      <Section id="level" heading={text("aboutLevelHeading")}>
+        <p>{text("aboutLevel")}</p>
+      </Section>
 
-      <h2>{text("aboutBoundariesHeading")}</h2>
-      <p>{text("aboutBoundaries")}</p>
+      <Section id="reported" heading={text("aboutReportedHeading")}>
+        <p>{text("aboutReported")}</p>
+      </Section>
 
-      <h2>{text("aboutBreaksHeading")}</h2>
-      <p>{text("aboutRegistration")}</p>
-      <p>{text("aboutCovid")}</p>
+      <Section id="boundaries" heading={text("aboutBoundariesHeading")}>
+        <p>{text("aboutBoundaries")}</p>
+      </Section>
 
-      <h2>{text("aboutRulesHeading")}</h2>
-      <p>{text("aboutRate", { count: integer(RATE_MIN_RESIDENTS) })}</p>
-      <p>{text("aboutChange", { count: integer(TREND_MIN_THEFTS), threshold: percent(STABLE_CHANGE_PERCENT / 100, 0) })}</p>
+      <Section id="breaks" heading={text("aboutBreaksHeading")}>
+        <Callout>
+          <strong>{site("aboutRegistrationTitle")}</strong> {text("aboutRegistration")}
+        </Callout>
+        <Callout>
+          <strong>{site("aboutCovidTitle")}</strong> {text("aboutCovid")}
+        </Callout>
+      </Section>
 
-      <h2>{text("aboutMapHeading")}</h2>
-      <p>{text("aboutMap")}</p>
-      <ExternalLinks
-        links={[
-          [sources.pdok, text("aboutMapPdok")],
-          [sources.openFreeMap, text("aboutMapOpenFreeMap")],
-          [sources.osm, text("aboutMapOsm")],
-        ]}
-      />
+      <Section id="rules" heading={text("aboutRulesHeading")}>
+        <p>{text("aboutRate", { count: integer(RATE_MIN_RESIDENTS) })}</p>
+        <p>{text("aboutChange", { count: integer(TREND_MIN_THEFTS), threshold: percent(STABLE_CHANGE_PERCENT / 100, 0) })}</p>
+      </Section>
 
-      <h2>{text("aboutCodeHeading")}</h2>
-      <p>{text("aboutCode")}</p>
-      <ExternalLinks links={[[sources.repository, text("aboutCodeLink")]]} />
+      <Section id="map" heading={text("aboutMapHeading")}>
+        <p>{text("aboutMap")}</p>
+      </Section>
+
+      <Section id="code" heading={text("aboutCodeHeading")}>
+        <p>{text("aboutCode")}</p>
+      </Section>
+
+      <Section id="sources" heading={site("aboutSourcesHeading")}>
+        <ul className="about-links">
+          {links.map(([href, label]) => (
+            <li key={href}>
+              <a href={href}>
+                <span>{label}</span>
+                <Icon name="chevron" size={20} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Section>
     </article>
   );
 }
