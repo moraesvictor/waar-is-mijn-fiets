@@ -5,6 +5,7 @@ import { messages } from "../../web/src/i18n/messages.ts";
 import { neighbourhoods } from "./site.ts";
 
 const TILES = "https://tiles.openfreemap.org";
+export const COUNTER = "https://static.cloudflareinsights.com";
 const PDOK = "https://api.pdok.nl";
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 
@@ -24,7 +25,7 @@ export interface Traffic {
 export const test = base.extend<{ traffic: Traffic }>({
   traffic: [
     async ({ context, page, baseURL }, use) => {
-      const traffic: Traffic = { data: [], external: [], problems: [], expected: new Set([TILES]) };
+      const traffic: Traffic = { data: [], external: [], problems: [], expected: new Set([TILES, COUNTER]) };
       const own = new URL(baseURL ?? "").origin;
       context.on("request", (request) => {
         const url = new URL(request.url());
